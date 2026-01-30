@@ -146,10 +146,10 @@ export class MixamoAvatarLoader {
               : Math.round(progress.loaded / 1024)
             console.log("[MixamoAvatar] 로딩 진행:", percent, progress.total > 0 ? "%" : "KB")
           },
-          (error) => {
+          (error: unknown) => {
             console.error("===== [MixamoAvatar] 로드 실패! =====")
-            console.error("[MixamoAvatar] 에러 타입:", error?.name || "Unknown")
-            console.error("[MixamoAvatar] 에러 메시지:", error?.message || error)
+            console.error("[MixamoAvatar] 에러 타입:", error instanceof Error ? error.name : "Unknown")
+            console.error("[MixamoAvatar] 에러 메시지:", error instanceof Error ? error.message : error)
             reject(error)
           }
         )
