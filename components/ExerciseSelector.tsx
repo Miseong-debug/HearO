@@ -1,9 +1,15 @@
 "use client"
 
-import { ExerciseId, ExerciseConfig, EXERCISE_LIST, getExerciseConfig } from "@/lib/exercises"
+import { useState, useEffect } from "react"
+import { ExerciseId, ExerciseConfig, EXERCISE_LIST } from "@/lib/exercises"
 import { getSavedCalibration } from "@/app/exercise/hooks/useCalibration"
 import { Card, CardContent } from "@/components/ui/card"
 import { Check, Clock } from "lucide-react"
+
+interface SavedCalibrationData {
+  baselineAngle: number
+  savedAt: string
+}
 
 interface ExerciseSelectorProps {
   selectedId: ExerciseId
@@ -16,11 +22,27 @@ export default function ExerciseSelector({
   onSelect,
   compact = false,
 }: ExerciseSelectorProps) {
+  // 클라이언트에서만 localStorage 접근 (hydration 에러 방지)
+  const [calibrationMap, setCalibrationMap] = useState<Map<ExerciseId, SavedCalibrationData | null>>(new Map())
+  const [isHydrated, setIsHydrated] = useState(false)
+
+  useEffect(() => {
+    // 클라이언트에서만 실행
+    const map = new Map<ExerciseId, SavedCalibrationData | null>()
+    EXERCISE_LIST.forEach((exercise) => {
+      const saved = getSavedCalibration(exercise.id)
+      map.set(exercise.id, saved)
+    })
+    setCalibrationMap(map)
+    setIsHydrated(true)
+  }, [selectedId]) // selectedId 변경 시 다시 로드
+
   return (
-    <div className={`grid gap-3 ${compact ? "grid-cols-2 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
+    <div className={`grid gap-3 ${compact ? "grid-cols-2" : "grid-cols-1 md:grid-cols-2"}`}>
       {EXERCISE_LIST.map((exercise) => {
         const isSelected = selectedId === exercise.id
-        const savedCalibration = getSavedCalibration(exercise.id)
+        // hydration 전에는 null로 처리하여 서버/클라이언트 일치
+        const savedCalibration = isHydrated ? calibrationMap.get(exercise.id) : null
         const hasCalibration = savedCalibration !== null
 
         return (
@@ -71,7 +93,7 @@ export default function ExerciseSelector({
                     {hasCalibration ? (
                       <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30">
                         <Check className="w-2.5 h-2.5" />
-                        보정됨 ({savedCalibration.baselineAngle}°)
+                        보정됨 ({savedCalibration?.baselineAngle}°)
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-muted/40 text-muted-foreground border border-border/30">

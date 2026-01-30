@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Sword, Mountain, Gift, Crown, BookOpen, Play, Loader2, ChevronRight } from "lucide-react"
 import { EventType, StoryEvent } from "../hooks/useGameState"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 
 interface StoryPanelProps {
   event: StoryEvent
@@ -11,6 +11,8 @@ interface StoryPanelProps {
   onNextEvent: () => void
   imageUrl: string | null
   isImageLoading: boolean
+  audioUrl: string | null
+  isMuted: boolean
 }
 
 const eventIcons: Record<EventType, React.ReactNode> = {
@@ -37,7 +39,7 @@ const eventColors: Record<EventType, string> = {
   boss: "from-purple-500 to-pink-500"
 }
 
-export default function StoryPanel({ event, onStartExercise, onNextEvent, imageUrl, isImageLoading }: StoryPanelProps) {
+export default function StoryPanel({ event, onStartExercise, onNextEvent, imageUrl, isImageLoading, audioUrl, isMuted }: StoryPanelProps) {
   const isExerciseEvent = event.type !== "story"
   const icon = eventIcons[event.type]
   const label = eventLabels[event.type]
@@ -49,9 +51,56 @@ export default function StoryPanel({ event, onStartExercise, onNextEvent, imageU
   const [currentCharIndex, setCurrentCharIndex] = useState(0)
   const [isTyping, setIsTyping] = useState(true)
   const [imageLoaded, setImageLoaded] = useState(false)
+  const [imageError, setImageError] = useState(false)
+
+  // TTS 오디오 ref
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null)
 
   // 문장 분리 (마침표, 느낌표, 물음표 기준)
   const sentences = event.narrative.match(/[^.!?]+[.!?]+/g) || [event.narrative]
+
+  // TTS 재생
+  useEffect(() => {
+    if (!audioUrl) return
+
+    // 이전 오디오 정리
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause()
+      ttsAudioRef.current.src = ""
+    }
+
+    const audio = new Audio(audioUrl)
+    audio.volume = 0.8
+    audio.muted = isMuted
+    ttsAudioRef.current = audio
+
+    // 오디오 로드 후 재생
+    audio.addEventListener("canplaythrough", () => {
+      if (!isMuted) {
+        audio.play().catch(err => {
+          console.warn("[TTS] 자동 재생 실패:", err)
+        })
+      }
+    })
+
+    audio.addEventListener("error", (e) => {
+      console.warn("[TTS] 오디오 로드 실패:", audioUrl, e)
+    })
+
+    audio.load()
+
+    return () => {
+      audio.pause()
+      audio.src = ""
+    }
+  }, [audioUrl])
+
+  // 음소거 상태 변경 시 적용
+  useEffect(() => {
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.muted = isMuted
+    }
+  }, [isMuted])
 
   useEffect(() => {
     setDisplayedSentences([])
@@ -59,6 +108,7 @@ export default function StoryPanel({ event, onStartExercise, onNextEvent, imageU
     setCurrentCharIndex(0)
     setIsTyping(true)
     setImageLoaded(false)
+    setImageError(false)
   }, [event.narrative])
 
   useEffect(() => {
@@ -94,18 +144,18 @@ export default function StoryPanel({ event, onStartExercise, onNextEvent, imageU
     <div className="fixed inset-0 z-50 overflow-hidden">
       {/* 배경 이미지 */}
       <div className="absolute inset-0 bg-gradient-to-b from-gray-900 to-black">
-        {/* 로딩 표시 */}
-        {(isImageLoading || (imageUrl && !imageLoaded)) && (
+        {/* 로딩 표시 (이미지 로딩 중이고 에러가 없을 때만) */}
+        {(isImageLoading || (imageUrl && !imageLoaded && !imageError)) && (
           <div className="absolute inset-0 flex items-center justify-center z-10">
             <div className="text-center">
               <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground">장면 생성 중...</p>
+              <p className="text-sm text-muted-foreground">장면 로딩 중...</p>
             </div>
           </div>
         )}
 
-        {/* 이미지 */}
-        {imageUrl && (
+        {/* 이미지 (에러가 없을 때만 표시) */}
+        {imageUrl && !imageError && (
           <img
             key={imageUrl}
             src={imageUrl}
@@ -115,16 +165,21 @@ export default function StoryPanel({ event, onStartExercise, onNextEvent, imageU
               animation: imageLoaded ? "slowZoom 20s ease-out forwards" : "none"
             }}
             onLoad={() => setImageLoaded(true)}
-            onError={(e) => {
-              console.error("이미지 로드 실패:", imageUrl)
-              setImageLoaded(true)
+            onError={() => {
+              console.warn("[이미지] 로드 실패, 폴백 사용:", imageUrl)
+              setImageError(true)
             }}
           />
         )}
 
-        {/* 폴백 배경 */}
-        {!imageUrl && !isImageLoading && (
-          <div className="absolute inset-0 bg-gradient-to-br from-gray-800 via-gray-900 to-black" />
+        {/* 폴백 배경 (이미지 없거나 로드 실패 시) */}
+        {(!imageUrl || imageError) && !isImageLoading && (
+          <div className="absolute inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-gray-900">
+            {/* 장식적인 요소 */}
+            <div className="absolute inset-0 opacity-30" style={{
+              backgroundImage: "radial-gradient(circle at 30% 20%, oklch(0.6 0.2 280) 0%, transparent 40%), radial-gradient(circle at 70% 80%, oklch(0.5 0.2 320) 0%, transparent 40%)"
+            }} />
+          </div>
         )}
 
         {/* 이미지 오버레이 (하단 그라데이션) */}

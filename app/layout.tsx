@@ -13,12 +13,7 @@ export const metadata: Metadata = {
     "재활 운동을 통해 영웅이 되는 RPG 모험 - Fantasy, Sci-Fi, Zombie, Sports, Spy, K-pop Idol 세계를 탐험하세요",
   generator: "v0.app",
   icons: {
-    icon: [
-      { url: "/icon-light-32x32.png", media: "(prefers-color-scheme: light)" },
-      { url: "/icon-dark-32x32.png", media: "(prefers-color-scheme: dark)" },
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
-    apple: "/apple-icon.png",
+    icon: "/icon.svg",
   },
 }
 

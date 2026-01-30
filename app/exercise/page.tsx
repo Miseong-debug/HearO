@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -146,29 +146,22 @@ export default function ExercisePage() {
     }, isVoiceGuideOn ? 2000 : 0)
   }
 
-  const handleRepCount = (count: number) => {
+  const handleRepCount = useCallback((count: number) => {
     setReps(count)
-    if (isVoiceGuideOn) {
-      voiceGuide.announceRep(count, targetReps)
-    }
-  }
+  }, [])
 
-  const handleTargetReached = () => {
+  const handleTargetReached = useCallback(() => {
     setIsTargetReached(true)
-    if (isVoiceGuideOn) {
-      voiceGuide.announceTargetReached()
-    }
-  }
+  }, [])
 
-  const handleAngleUpdate = (newAngles: AngleInfo) => {
+  const handleAngleUpdate = useCallback((newAngles: AngleInfo) => {
     setAngles(newAngles)
-  }
+  }, [])
 
-  const handleCalibrationComplete = (angle: number) => {
+  const handleCalibrationComplete = useCallback((angle: number) => {
     setBaselineAngle(angle)
     setHasSavedCalibration(true)
-    console.log(`[Exercise] ${selectedExercise.name} 캘리브레이션 완료, 기준 각도:`, angle)
-  }
+  }, [])
 
   const resetCalibration = () => {
     clearCalibrationStorage(selectedExercise.id)

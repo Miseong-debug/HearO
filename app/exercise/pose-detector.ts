@@ -112,7 +112,7 @@ export function checkLightingQuality(video: HTMLVideoElement): {
   }
 }
 
-// 랜드마크 품질 체크 (visibility 기반)
+// 랜드마크 품질 체크
 export function checkLandmarkQuality(landmarks: Array<{
   x: number
   y: number
@@ -127,38 +127,48 @@ export function checkLandmarkQuality(landmarks: Array<{
     return { isGood: false, visibleCount: 0, message: "포즈를 감지할 수 없습니다." }
   }
 
-  // 주요 랜드마크 인덱스 (어깨, 팔꿈치, 손목, 엉덩이)
-  const keyLandmarks = [11, 12, 13, 14, 15, 16, 23, 24]
-
-  let visibleCount = 0
-  for (const idx of keyLandmarks) {
-    const lm = landmarks[idx]
-    if (lm && (lm.visibility ?? 0) >= POSE_CONFIG.minVisibility) {
-      visibleCount++
+  // 33개 랜드마크가 있으면 포즈 감지 성공으로 판단
+  // (MediaPipe가 33개 랜드마크를 반환했다는 것은 포즈를 인식했다는 의미)
+  if (landmarks.length >= 33) {
+    // 주요 랜드마크 visibility 체크 (경고 메시지용)
+    const keyLandmarks = [11, 12, 13, 14, 15, 16, 23, 24]
+    let visibleCount = 0
+    for (const idx of keyLandmarks) {
+      const lm = landmarks[idx]
+      if (lm && (lm.visibility ?? 0) >= POSE_CONFIG.minVisibility) {
+        visibleCount++
+      }
     }
-  }
 
-  const ratio = visibleCount / keyLandmarks.length
+    const ratio = visibleCount / keyLandmarks.length
 
-  if (ratio < 0.5) {
-    return {
-      isGood: false,
-      visibleCount,
-      message: "상체가 잘 보이지 않습니다. 카메라 위치를 조정해주세요."
+    if (ratio < 0.5) {
+      return {
+        isGood: true,  // 33개 있으므로 true
+        visibleCount,
+        message: "일부 관절 인식이 불안정합니다."
+      }
     }
-  }
 
-  if (ratio < 0.75) {
+    if (ratio < 0.75) {
+      return {
+        isGood: true,
+        visibleCount,
+        message: "일부 관절이 가려져 있습니다."
+      }
+    }
+
     return {
       isGood: true,
       visibleCount,
-      message: "일부 관절이 가려져 있습니다."
+      message: "포즈 인식 상태 양호"
     }
   }
 
+  // 33개 미만인 경우 (부분 감지)
   return {
-    isGood: true,
-    visibleCount,
-    message: "포즈 인식 상태 양호"
+    isGood: false,
+    visibleCount: landmarks.length,
+    message: "포즈를 완전히 감지할 수 없습니다."
   }
 }

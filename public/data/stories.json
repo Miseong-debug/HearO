@@ -1,0 +1,174 @@
+{
+  "version": "1.0",
+  "description": "테마별, 운동별 9챕터 스토리 데이터",
+  "themes": ["dungeon", "space", "zombie", "healing"],
+  "exercises": ["armRaise", "squat", "lunge", "sideBend"],
+  "dungeon": {
+    "armRaise": {
+      "theme": "dungeon",
+      "exercise": "armRaise",
+      "title": "저주받은 기사의 여정",
+      "chapters": [
+        {
+          "chapter": 1,
+          "title": "고대 성문의 파수꾼",
+          "npc": "카이론",
+          "dialogue": "멈추게, 저주받은 기사여. 던전에 들기 위해선 자네의 의지를 증명해야 하네. 저 높은 곳에 있는 해태의 눈에 손을 올려 성문의 봉인을 직접 해제하게나.",
+          "action": "성문의 봉인 장치에 손이 닿을 수 있도록, 팔을 천천히 머리 위로 높이 들어 올리세요!"
+        },
+        {
+          "chapter": 2,
+          "title": "기록의 회랑과 작별",
+          "npc": "카이론",
+          "dialogue": "잘해주었네. 이제 저 높은 선반 위에 놓인 '고대 마법서'를 꺼내게. 오... 이런! 마법서에 따르면 던전 깊은 곳에 '빛의 요정 루미'가 갇혀있다 하네. 그녀를 구해야만 자네의 저주를 풀 수 있을 것이야. 이제 나는 여기까지일세. 요정을 찾아 함께 나아가게나.",
+          "action": "가장 높은 곳에 있는 마법서를 잡고, 카이론에게 작별 인사로 팔을 높이 들어 경례하세요."
+        },
+        {
+          "chapter": 3,
+          "title": "빛의 요정 루미",
+          "npc": "루미",
+          "dialogue": "기사님, 여기예요! 이 높은 천장에 매달린 새장에 갇혀 있었어요. 마법서의 안내대로 찾아와 주셨군요! 제발 저 위쪽의 잠금장치를 풀어 저를 여기서 꺼내주세요!",
+          "action": "루미가 갇힌 새장의 문을 열기 위해, 팔을 끝까지 높이 들어 올려 고리를 만지세요."
+        },
+        {
+          "chapter": 4,
+          "title": "그림자의 습격",
+          "npc": "루미",
+          "dialogue": "기사님, 조심하세요! 천장에서 어둠의 그림자들이 쏟아지고 있어요! 제가 빛의 막을 만들 테니, 기사님은 두 팔을 높이 들어 그 막을 넓게 펼쳐주세요!",
+          "action": "우리 위를 덮는 거대한 빛의 우산을 만든다고 상상하며 팔을 높이 들어 유지하세요."
+        },
+        {
+          "chapter": 5,
+          "title": "절벽 위로 흐르는 마력",
+          "npc": "루미",
+          "dialogue": "길이 끊겼네요... 하지만 저 위쪽 벽면에 마력이 흐르는 손잡이들이 보여요! 기사님, 팔을 높이 뻗어 저 손잡이들을 잡고 위로 올라가 볼까요? 할 수 있어요!",
+          "action": "절벽의 다음 손잡이를 잡으려는 것처럼 팔을 번갈아 가며 천천히 높이 뻗으세요."
+        },
+        {
+          "chapter": 6,
+          "title": "무거워진 저주의 사슬",
+          "npc": "루미",
+          "dialogue": "기사님, 표정이 안 좋아요. 저주가 팔을 무겁게 짓누르고 있군요? 하지만 여기서 멈추면 안 돼요! 자, 저를 믿고 다시 한번 팔을 높이 들어 저주를 이겨내 봐요!",
+          "action": "무거운 납덩이를 밀어 올린다는 느낌으로 팔에 힘을 주어 천천히 들어 올리세요."
+        },
+        {
+          "chapter": 7,
+          "title": "최종 유물: 새벽의 검",
+          "npc": "루미",
+          "dialogue": "드디어 찾았어요! 저 높은 제단 끝에서 빛나는 게 바로 '새벽의 검'이에요! 기사님, 마지막 저주를 풀기 위해 팔을 높이 들어 저 검의 손잡이를 꽉 잡으세요!",
+          "action": "마지막 희망을 잡는다는 각오로, 손끝이 천장에 닿을 듯이 팔을 쭉 펴보세요."
+        },
+        {
+          "chapter": 8,
+          "title": "그림자 군주와의 대결",
+          "npc": "루미",
+          "dialogue": "그림자 군주가 나타났어요! 기사님, 새벽의 검을 머리 위로 높이 치켜드세요! 검에서 뿜어져 나오는 빛이 어둠을 완전히 몰아낼 거예요!",
+          "action": "승리의 검을 하늘 높이 치켜든 기사가 되어, 팔을 당당하게 끝까지 들어 올리세요."
+        },
+        {
+          "chapter": 9,
+          "title": "다시 피어난 태양",
+          "npc": "루미",
+          "dialogue": "우와, 해냈어요! 저주가 완전히 사라졌어요! 이제 던전 밖으로 나가서 저 눈부신 태양을 향해 두 팔을 벌려봐요. 기사님의 몸이 이제 정말 가벼워졌네요!",
+          "action": "자유와 건강을 되찾은 기쁨을 만끽하며, 팔을 가장 높은 곳까지 시원하게 뻗어 마무리하세요!"
+        }
+      ]
+    },
+    "squat": {
+      "theme": "dungeon",
+      "exercise": "squat",
+      "title": "지하 감옥의 탈출",
+      "chapters": []
+    },
+    "lunge": {
+      "theme": "dungeon",
+      "exercise": "lunge",
+      "title": "어둠의 회랑을 걸어서",
+      "chapters": []
+    },
+    "sideBend": {
+      "theme": "dungeon",
+      "exercise": "sideBend",
+      "title": "좁은 틈새를 통과하라",
+      "chapters": []
+    }
+  },
+  "space": {
+    "armRaise": {
+      "theme": "space",
+      "exercise": "armRaise",
+      "title": "우주 정거장의 위기",
+      "chapters": []
+    },
+    "squat": {
+      "theme": "space",
+      "exercise": "squat",
+      "title": "고중력 행성 탐사",
+      "chapters": []
+    },
+    "lunge": {
+      "theme": "space",
+      "exercise": "lunge",
+      "title": "스타 레인저의 훈련",
+      "chapters": []
+    },
+    "sideBend": {
+      "theme": "space",
+      "exercise": "sideBend",
+      "title": "우주선 긴급 수리",
+      "chapters": []
+    }
+  },
+  "zombie": {
+    "armRaise": {
+      "theme": "zombie",
+      "exercise": "armRaise",
+      "title": "생존자의 신호",
+      "chapters": []
+    },
+    "squat": {
+      "theme": "zombie",
+      "exercise": "squat",
+      "title": "바리케이드 사수",
+      "chapters": []
+    },
+    "lunge": {
+      "theme": "zombie",
+      "exercise": "lunge",
+      "title": "좀비 무리를 피해서",
+      "chapters": []
+    },
+    "sideBend": {
+      "theme": "zombie",
+      "exercise": "sideBend",
+      "title": "폐허 속 물자 탐색",
+      "chapters": []
+    }
+  },
+  "healing": {
+    "armRaise": {
+      "theme": "healing",
+      "exercise": "armRaise",
+      "title": "나무의 속삭임",
+      "chapters": []
+    },
+    "squat": {
+      "theme": "healing",
+      "exercise": "squat",
+      "title": "정원 가꾸기",
+      "chapters": []
+    },
+    "lunge": {
+      "theme": "healing",
+      "exercise": "lunge",
+      "title": "숲속 산책",
+      "chapters": []
+    },
+    "sideBend": {
+      "theme": "healing",
+      "exercise": "sideBend",
+      "title": "바람과 함께 춤을",
+      "chapters": []
+    }
+  }
+}

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useCallback, useState } from "react"
-import { usePose } from "./hooks/usePose"
+import { usePose, Landmark } from "./hooks/usePose"
 import { useRepCounter, calculateExerciseAngle } from "./hooks/useRepCounter"
 import { useAngle, AngleInfo } from "./hooks/useAngle"
 import { useSound } from "./hooks/useSound"
@@ -107,18 +107,16 @@ export default function Camera({
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [isCameraLoading, setIsCameraLoading] = useState(true)
   const [showDevPanel, setShowDevPanel] = useState(devMode)
+  // 포즈 상태 표시용 (UI 업데이트 필요하므로 state 사용)
+  const [poseStatus, setPoseStatus] = useState<'loading' | 'none' | 'partial' | 'full'>('loading')
 
   // 운동 설정
   const exerciseConfig = getExerciseConfig(exerciseId)
 
-  const { landmarks, detectPose, isReady, quality } = usePose(videoRef, canvasRef)
-  const { playRepSound, playAchievementSound } = useSound()
-
-  // detectPose를 ref로 관리하여 useEffect 의존성에서 제외 (무한 루프 방지)
-  detectPoseRef.current = detectPose
-
   // 캘리브레이션 훅 (운동별)
   const calibration = useCalibration(exerciseId)
+
+  const { playRepSound, playAchievementSound } = useSound()
 
   // 반복 카운트 콜백 (효과음 포함)
   const handleRepCount = useCallback(
@@ -141,6 +139,48 @@ export default function Camera({
   })
   const { calculateAngles } = useAngle(onAngleUpdate ?? (() => { }))
 
+  // 콜백 함수들을 ref로 관리하여 usePose 콜백 안에서 최신 값 사용
+  const countRepRef = useRef(countRep)
+  const calculateAnglesRef = useRef(calculateAngles)
+  const calibrationRef = useRef(calibration)
+  countRepRef.current = countRep
+  calculateAnglesRef.current = calculateAngles
+  calibrationRef.current = calibration
+
+  // 포즈 감지 콜백 (리렌더링 없이 직접 처리)
+  const handleLandmarksDetected = useCallback((landmarks: Landmark[]) => {
+    calculateAnglesRef.current(landmarks)
+
+    // 캘리브레이션 중이면 운동에 맞는 각도 샘플 추가
+    if (calibrationRef.current.state === "calibrating") {
+      const angles = calculateExerciseAngle(landmarks, exerciseId)
+      calibrationRef.current.addAngleSample(angles.max)
+    }
+
+    // 캘리브레이션 완료 후에만 카운트 실행
+    if (calibrationRef.current.state === "completed") {
+      countRepRef.current(landmarks)
+    }
+
+    // 포즈 상태 업데이트 - landmarks가 있으면 감지된 것
+    // (이 콜백이 호출됐다는 것 자체가 MediaPipe가 포즈를 감지했다는 의미)
+    if (landmarks.length === 33) {
+      setPoseStatus('full')
+    } else if (landmarks.length > 0) {
+      setPoseStatus('partial')
+    }
+  }, [exerciseId])
+
+  // 랜드마크가 감지되지 않을 때 상태 업데이트
+  const handleNoLandmarks = useCallback(() => {
+    setPoseStatus('none')
+  }, [])
+
+  const { landmarksRef, detectPose, isReady, quality } = usePose(videoRef, canvasRef, handleLandmarksDetected, handleNoLandmarks)
+
+  // detectPose를 ref로 관리하여 useEffect 의존성에서 제외 (무한 루프 방지)
+  detectPoseRef.current = detectPose
+
   // 캘리브레이션 완료 시 콜백 호출
   useEffect(() => {
     if (calibration.state === "completed" && calibration.baselineAngle !== null) {
@@ -152,24 +192,6 @@ export default function Camera({
   useEffect(() => {
     targetReachedRef.current = false
   }, [exerciseId])
-
-  // 포즈가 감지될 때마다 반복 카운트 및 각도 계산
-  useEffect(() => {
-    if (landmarks) {
-      calculateAngles(landmarks)
-
-      // 캘리브레이션 중이면 운동에 맞는 각도 샘플 추가
-      if (calibration.state === "calibrating") {
-        const angles = calculateExerciseAngle(landmarks, exerciseId)
-        calibration.addAngleSample(angles.max)
-      }
-
-      // 캘리브레이션 완료 후에만 카운트 실행
-      if (calibration.state === "completed") {
-        countRep(landmarks)
-      }
-    }
-  }, [landmarks, countRep, calculateAngles, calibration, exerciseId])
 
   useEffect(() => {
     let animationFrameId: number | null = null
@@ -210,6 +232,7 @@ export default function Camera({
           video.play().then(() => {
             console.log("비디오 재생 시작")
             setIsCameraLoading(false)
+            setPoseStatus('none') // 카메라 준비 완료, 포즈 대기 상태
 
             const loop = () => {
               if (!isMounted) return
@@ -371,6 +394,7 @@ export default function Camera({
         />
       )}
 
+      {/* 비디오와 캔버스 */}
       <video
         ref={videoRef}
         className="absolute inset-0 w-full h-full object-cover scale-x-[-1]"
@@ -398,21 +422,33 @@ export default function Camera({
 
       {/* 포즈 인식 상태 */}
       <div className="absolute bottom-4 left-4 z-10">
-        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium ${
-          quality.overall ? "bg-green-500/80 text-white" : "bg-red-500/80 text-white"
-        }`}>
-          <div className={`w-2 h-2 rounded-full ${quality.overall ? "bg-green-300 animate-pulse" : "bg-red-300"}`} />
-          {quality.overall ? "포즈 인식 중" : "포즈 감지 안됨"}
-        </div>
+        {isCameraLoading ? (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-yellow-500/80 text-black">
+            <div className="w-2 h-2 rounded-full bg-yellow-300 animate-pulse" />
+            카메라 연결 중...
+          </div>
+        ) : !isReady ? (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-yellow-500/80 text-black">
+            <div className="w-2 h-2 rounded-full bg-yellow-300 animate-pulse" />
+            포즈 인식 준비 중...
+          </div>
+        ) : poseStatus === 'full' ? (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-green-500/80 text-white">
+            <div className="w-2 h-2 rounded-full bg-green-300 animate-pulse" />
+            포즈 감지 중 ✓
+          </div>
+        ) : poseStatus === 'partial' ? (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-yellow-500/80 text-black">
+            <div className="w-2 h-2 rounded-full bg-yellow-300" />
+            일부만 감지됨 - 더 뒤로 서주세요
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-red-500/80 text-white">
+            <div className="w-2 h-2 rounded-full bg-red-300" />
+            포즈 감지 안됨 - 전신이 보이게 서주세요
+          </div>
+        )}
       </div>
-
-      {/* 개발자 모드 토글 */}
-      <button
-        onClick={() => setShowDevPanel(prev => !prev)}
-        className="absolute top-4 right-4 z-20 px-2 py-1 bg-black/60 text-white text-xs rounded hover:bg-black/80"
-      >
-        {showDevPanel ? "DEV OFF" : "DEV"}
-      </button>
 
       {/* 개발자 패널 */}
       {showDevPanel && (

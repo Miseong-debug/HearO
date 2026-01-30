@@ -20,28 +20,27 @@ export type PoseQuality = {
 
 // 스켈레톤 연결 정의 (몸통만 - 얼굴 제외)
 const POSE_CONNECTIONS: [number, number][] = [
-  // 어깨
   [11, 12],
-  // 왼팔
   [11, 13], [13, 15],
-  // 오른팔
   [12, 14], [14, 16],
-  // 몸통
   [11, 23], [12, 24], [23, 24],
-  // 다리
-  [23, 25], [25, 27], // 왼쪽 다리
-  [24, 26], [26, 28], // 오른쪽 다리
+  [23, 25], [25, 27],
+  [24, 26], [26, 28],
 ]
 
-// 주요 랜드마크 인덱스 (11번부터 - 얼굴 0-10 제외)
 const KEY_LANDMARKS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
 
 export function usePose(
   videoRef: RefObject<HTMLVideoElement | null>,
-  canvasRef: RefObject<HTMLCanvasElement | null>
+  canvasRef: RefObject<HTMLCanvasElement | null>,
+  onLandmarksDetected?: (landmarks: Landmark[]) => void,
+  onNoLandmarks?: () => void
 ) {
   const landmarkerRef = useRef<any>(null)
-  const [landmarks, setLandmarks] = useState<Landmark[] | null>(null)
+  const landmarksRef = useRef<Landmark[] | null>(null)
+  // ★★★ 3D worldLandmarks 추가 ★★★
+  const worldLandmarksRef = useRef<Landmark[] | null>(null)
+
   const [isReady, setIsReady] = useState(false)
   const [quality, setQuality] = useState<PoseQuality>({
     lighting: { isGood: true, message: "" },
@@ -49,8 +48,13 @@ export function usePose(
     overall: true,
   })
 
-  // 스무딩을 위한 이전 랜드마크
+  const onLandmarksDetectedRef = useRef(onLandmarksDetected)
+  onLandmarksDetectedRef.current = onLandmarksDetected
+  const onNoLandmarksRef = useRef(onNoLandmarks)
+  onNoLandmarksRef.current = onNoLandmarks
+
   const prevLandmarksRef = useRef<Landmark[] | null>(null)
+  const prevWorldLandmarksRef = useRef<Landmark[] | null>(null)
   const lightingCheckRef = useRef(0)
   const smoothingFactor = 0.7
 
@@ -72,7 +76,6 @@ export function usePose(
     return () => { mounted = false }
   }, [])
 
-  // detectPose를 useRef로 안정화 (무한 루프 방지)
   const detectPoseRef = useRef<() => void>(() => {})
 
   detectPoseRef.current = () => {
@@ -82,7 +85,6 @@ export function usePose(
 
     if (!video || !canvas || !landmarker) return
 
-    // 비디오가 충분히 로드되었는지 확인
     if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
       return
     }
@@ -91,18 +93,28 @@ export function usePose(
     lightingCheckRef.current++
     if (lightingCheckRef.current % 30 === 0) {
       const lightingResult = checkLightingQuality(video)
-      setQuality(prev => ({
-        ...prev,
-        lighting: { isGood: lightingResult.isGood, message: lightingResult.message }
-      }))
+      setQuality(prev => {
+        if (
+          prev.lighting.isGood === lightingResult.isGood &&
+          prev.lighting.message === lightingResult.message
+        ) {
+          return prev
+        }
+        return {
+          ...prev,
+          lighting: { isGood: lightingResult.isGood, message: lightingResult.message }
+        }
+      })
     }
 
     try {
       landmarker.detectForVideo(video, performance.now(), (result: any) => {
         const rawPose: Landmark[] | null = result?.landmarks?.[0] || null
+        // ★★★ worldLandmarks 추출 ★★★
+        const rawWorldPose: Landmark[] | null = result?.worldLandmarks?.[0] || null
 
         if (rawPose) {
-          // 스무딩 적용 (인라인)
+          // 2D 랜드마크 스무딩
           const prev = prevLandmarksRef.current
           let smoothedPose: Landmark[]
 
@@ -117,25 +129,59 @@ export function usePose(
             }))
           }
           prevLandmarksRef.current = smoothedPose
+          landmarksRef.current = smoothedPose
 
-          setLandmarks(smoothedPose)
+          // ★★★ 3D worldLandmarks 스무딩 ★★★
+          if (rawWorldPose) {
+            const prevWorld = prevWorldLandmarksRef.current
+            let smoothedWorldPose: Landmark[]
 
-          // 랜드마크 품질 체크
+            if (!prevWorld || prevWorld.length !== rawWorldPose.length) {
+              smoothedWorldPose = rawWorldPose
+            } else {
+              smoothedWorldPose = rawWorldPose.map((lm, i) => ({
+                x: prevWorld[i].x * smoothingFactor + lm.x * (1 - smoothingFactor),
+                y: prevWorld[i].y * smoothingFactor + lm.y * (1 - smoothingFactor),
+                z: prevWorld[i].z * smoothingFactor + lm.z * (1 - smoothingFactor),
+                visibility: lm.visibility,
+              }))
+            }
+            prevWorldLandmarksRef.current = smoothedWorldPose
+            worldLandmarksRef.current = smoothedWorldPose
+          }
+
+          onLandmarksDetectedRef.current?.(smoothedPose)
+
           const landmarkResult = checkLandmarkQuality(smoothedPose)
-          setQuality(prev => ({
-            ...prev,
-            landmarks: { isGood: landmarkResult.isGood, message: landmarkResult.message },
-            overall: prev.lighting.isGood && landmarkResult.isGood
-          }))
+          setQuality(prev => {
+            if (
+              prev.landmarks.isGood === landmarkResult.isGood &&
+              prev.landmarks.message === landmarkResult.message
+            ) {
+              return prev
+            }
+            return {
+              ...prev,
+              landmarks: { isGood: landmarkResult.isGood, message: landmarkResult.message },
+              overall: prev.lighting.isGood && landmarkResult.isGood
+            }
+          })
 
           drawSkeleton(canvas, smoothedPose)
         } else {
-          setLandmarks(null)
-          setQuality(prev => ({
-            ...prev,
-            landmarks: { isGood: false, message: "포즈를 감지할 수 없습니다." },
-            overall: false
-          }))
+          landmarksRef.current = null
+          worldLandmarksRef.current = null
+          onNoLandmarksRef.current?.()
+          setQuality(prev => {
+            if (!prev.landmarks.isGood && prev.landmarks.message === "포즈를 감지할 수 없습니다.") {
+              return prev
+            }
+            return {
+              ...prev,
+              landmarks: { isGood: false, message: "포즈를 감지할 수 없습니다." },
+              overall: false
+            }
+          })
           drawSkeleton(canvas, null)
         }
       })
@@ -144,13 +190,14 @@ export function usePose(
     }
   }
 
-  // 안정적인 detectPose 함수 반환
   const detectPose = useCallback(() => {
     detectPoseRef.current()
   }, [])
 
   return {
-    landmarks,
+    landmarks: landmarksRef.current,
+    landmarksRef,                    // ★★★ ref 직접 반환
+    worldLandmarksRef,               // ★★★ 3D 좌표 ref 반환
     detectPose,
     isReady,
     quality,
@@ -168,20 +215,17 @@ function drawSkeleton(canvas: HTMLCanvasElement, pose: Landmark[] | null) {
 
   if (!pose) return
 
-  // 연결선 그리기 (visibility 기반 투명도)
   POSE_CONNECTIONS.forEach(([a, b]) => {
     const p1 = pose[a]
     const p2 = pose[b]
     if (!p1 || !p2) return
 
-    // visibility 기반 투명도
     const v1 = p1.visibility ?? 1
     const v2 = p2.visibility ?? 1
     const avgVisibility = (v1 + v2) / 2
 
     if (avgVisibility < POSE_CONFIG.minVisibility) return
 
-    // 그라데이션 효과
     const gradient = ctx.createLinearGradient(
       p1.x * width, p1.y * height,
       p2.x * width, p2.y * height
@@ -199,7 +243,6 @@ function drawSkeleton(canvas: HTMLCanvasElement, pose: Landmark[] | null) {
     ctx.stroke()
   })
 
-  // 주요 랜드마크만 그리기 (visibility 기반)
   KEY_LANDMARKS.forEach((idx) => {
     const p = pose[idx]
     if (!p) return
@@ -207,19 +250,16 @@ function drawSkeleton(canvas: HTMLCanvasElement, pose: Landmark[] | null) {
     const visibility = p.visibility ?? 1
     if (visibility < POSE_CONFIG.minVisibility) return
 
-    // 외곽 원 (glow 효과)
     ctx.beginPath()
     ctx.arc(p.x * width, p.y * height, 8, 0, 2 * Math.PI)
     ctx.fillStyle = `rgba(59, 130, 246, ${visibility * 0.3})`
     ctx.fill()
 
-    // 내부 원
     ctx.beginPath()
     ctx.arc(p.x * width, p.y * height, 5, 0, 2 * Math.PI)
     ctx.fillStyle = `rgba(255, 255, 255, ${visibility})`
     ctx.fill()
 
-    // 테두리
     ctx.strokeStyle = `rgba(59, 130, 246, ${visibility})`
     ctx.lineWidth = 2
     ctx.stroke()

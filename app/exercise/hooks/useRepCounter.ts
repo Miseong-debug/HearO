@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useCallback, useState } from "react"
-import { ExerciseId, ExerciseConfig, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
+import { ExerciseId, ExerciseConfig, getExerciseConfig, DEFAULT_EXERCISE, LANDMARKS } from "@/lib/exercises"
 
 type Landmark = {
   x: number
@@ -177,6 +177,30 @@ export function useRepCounter(
 
       // visibility 체크 실패 시 리턴
       if (!visibilityOk) return
+
+      // 팔꿈치 각도 검증 (Internal/External Rotation)
+      if (exerciseConfig.elbowCheck) {
+        const { minAngle: elbowMin, maxAngle: elbowMax } = exerciseConfig.elbowCheck
+
+        const leftElbowAngle = calculateAngle(
+          landmarks[LANDMARKS.LEFT_SHOULDER],
+          landmarks[LANDMARKS.LEFT_ELBOW],
+          landmarks[LANDMARKS.LEFT_WRIST]
+        )
+        const rightElbowAngle = calculateAngle(
+          landmarks[LANDMARKS.RIGHT_SHOULDER],
+          landmarks[LANDMARKS.RIGHT_ELBOW],
+          landmarks[LANDMARKS.RIGHT_WRIST]
+        )
+
+        // 양쪽 모두 팔꿈치 각도가 범위 밖이면 카운트 스킵
+        const leftElbowOk = leftElbowAngle >= elbowMin && leftElbowAngle <= elbowMax
+        const rightElbowOk = rightElbowAngle >= elbowMin && rightElbowAngle <= elbowMax
+
+        if (!leftElbowOk && !rightElbowOk) {
+          return
+        }
+      }
 
       const minInterval = 500 // 최소 0.5초 간격으로 카운트
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import dynamic from "next/dynamic"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -40,6 +40,7 @@ export default function ExercisePanel({
   const [isCameraReady, setIsCameraReady] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
   const [isTargetReached, setIsTargetReached] = useState(false)
+  const [autoProgressCountdown, setAutoProgressCountdown] = useState(2)
 
   const targetReps = event.exerciseTarget || 10
 
@@ -68,6 +69,34 @@ export default function ExercisePanel({
     setIsTargetReached(true)
     setIsRunning(false)
   }
+
+  // 목표 달성 시 자동 진행 (2초 후)
+  const autoProgressRef = useRef<NodeJS.Timeout | null>(null)
+  const countdownRef = useRef<NodeJS.Timeout | null>(null)
+
+  useEffect(() => {
+    if (isTargetReached) {
+      // 카운트다운 시작
+      setAutoProgressCountdown(2)
+
+      countdownRef.current = setTimeout(() => {
+        setAutoProgressCountdown(1)
+      }, 1000)
+
+      autoProgressRef.current = setTimeout(() => {
+        onComplete()
+      }, 2000) // 2초 후 자동 진행
+    }
+
+    return () => {
+      if (autoProgressRef.current) {
+        clearTimeout(autoProgressRef.current)
+      }
+      if (countdownRef.current) {
+        clearTimeout(countdownRef.current)
+      }
+    }
+  }, [isTargetReached, onComplete])
 
   // 진행률 계산
   const progress = Math.min((currentReps / targetReps) * 100, 100)
@@ -176,16 +205,17 @@ export default function ExercisePanel({
 
               {/* 목표 달성 오버레이 */}
               {isTargetReached && (
-                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl gap-4">
-                  <CheckCircle className="w-16 h-16 text-green-400" />
+                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl gap-3">
+                  <CheckCircle className="w-16 h-16 text-green-400 animate-bounce" />
                   <p className="text-xl font-bold text-white">목표 달성!</p>
-                  <p className="text-amber-400">+{event.reward?.exp || 0} 경험치</p>
+                  <p className="text-amber-400 font-medium">+{event.reward?.exp || 0} 경험치</p>
+                  <p className="text-sm text-white/70">{autoProgressCountdown}초 후 자동 진행...</p>
                   <Button
                     size="lg"
-                    className="mt-2 bg-gradient-to-r from-primary to-accent"
+                    className="mt-1 bg-gradient-to-r from-primary to-accent"
                     onClick={onComplete}
                   >
-                    다음으로
+                    바로 진행
                   </Button>
                 </div>
               )}

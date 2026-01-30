@@ -1,7 +1,7 @@
 // 운동 설정 파일
 // MediaPipe Pose Landmarks: https://developers.google.com/mediapipe/solutions/vision/pose_landmarker
 
-export type ExerciseId = "armRaise" | "squat" | "pushup" | "lunge" | "heelSlide"
+export type ExerciseId = "shoulderFlexion" | "shoulderAbduction" | "shoulderInternalRotation" | "shoulderExternalRotation"
 
 // MediaPipe 랜드마크 인덱스
 export const LANDMARKS = {
@@ -47,118 +47,111 @@ export interface ExerciseConfig {
   resetAngleDelta: number  // 리셋 판정 기준 (기준 각도 + 이 값 이하로 내려오면 리셋)
   // 각도 방향 (true: 각도가 커지면 카운트, false: 각도가 작아지면 카운트)
   countOnIncrease: boolean
+  // 팔꿈치 각도 검증 (Internal/External Rotation용)
+  elbowCheck?: {
+    minAngle: number
+    maxAngle: number
+  }
   // 색상 (UI용)
   color: string
   gradient: string
 }
 
 export const EXERCISES: Record<ExerciseId, ExerciseConfig> = {
-  armRaise: {
-    id: "armRaise",
-    name: "팔올리기",
-    nameEn: "Arm Raise",
+  shoulderFlexion: {
+    id: "shoulderFlexion",
+    name: "어깨 굴곡",
+    nameEn: "Shoulder Flexion",
     icon: "🙋",
-    description: "어깨 관절 가동범위 회복",
-    instruction: "팔을 옆으로 천천히 들어올리세요",
+    description: "어깨 전방 가동범위 회복",
+    instruction: "팔을 앞으로 천천히 들어올리세요",
     setup: null,
     landmarks: {
-      point1: { left: LANDMARKS.LEFT_ELBOW, right: LANDMARKS.RIGHT_ELBOW },
+      point1: { left: LANDMARKS.LEFT_WRIST, right: LANDMARKS.RIGHT_WRIST },
       point2: { left: LANDMARKS.LEFT_SHOULDER, right: LANDMARKS.RIGHT_SHOULDER },
       point3: { left: LANDMARKS.LEFT_HIP, right: LANDMARKS.RIGHT_HIP },
       side: "both",
     },
-    defaultBaselineAngle: 30,
-    targetAngleDelta: 60,  // 기준 + 60° 도달 시 카운트
-    resetAngleDelta: 30,   // 기준 + 30° 이하로 내려오면 리셋
+    defaultBaselineAngle: 10,
+    targetAngleDelta: 80,   // 기준 + 80° (→90°) 도달 시 카운트
+    resetAngleDelta: 30,    // 기준 + 30° 이하로 내려오면 리셋
     countOnIncrease: true,
     color: "blue",
     gradient: "from-blue-500 to-cyan-500",
   },
 
-  squat: {
-    id: "squat",
-    name: "스쿼트",
-    nameEn: "Squat",
-    icon: "🏋️",
-    description: "하체 근력 강화",
-    instruction: "무릎을 90도까지 굽히세요",
-    setup: "카메라가 옆모습을 볼 수 있도록 서주세요",
+  shoulderAbduction: {
+    id: "shoulderAbduction",
+    name: "어깨 외전",
+    nameEn: "Shoulder Abduction",
+    icon: "🤸",
+    description: "어깨 측면 가동범위 회복",
+    instruction: "팔을 옆으로 천천히 들어올리세요",
+    setup: null,
     landmarks: {
-      point1: { left: LANDMARKS.LEFT_HIP, right: LANDMARKS.RIGHT_HIP },
-      point2: { left: LANDMARKS.LEFT_KNEE, right: LANDMARKS.RIGHT_KNEE },
-      point3: { left: LANDMARKS.LEFT_ANKLE, right: LANDMARKS.RIGHT_ANKLE },
+      point1: { left: LANDMARKS.LEFT_WRIST, right: LANDMARKS.RIGHT_WRIST },
+      point2: { left: LANDMARKS.LEFT_SHOULDER, right: LANDMARKS.RIGHT_SHOULDER },
+      point3: { left: LANDMARKS.LEFT_HIP, right: LANDMARKS.RIGHT_HIP },
       side: "both",
     },
-    defaultBaselineAngle: 170,  // 서있을 때 거의 펴진 상태
-    targetAngleDelta: -80,  // 기준 - 80° (약 90°) 도달 시 카운트
-    resetAngleDelta: -30,   // 기준 - 30° 이상으로 올라오면 리셋
-    countOnIncrease: false,  // 각도가 작아지면 카운트
-    color: "orange",
-    gradient: "from-orange-500 to-amber-500",
-  },
-
-  pushup: {
-    id: "pushup",
-    name: "팔굽혀펴기",
-    nameEn: "Push-up",
-    icon: "💪",
-    description: "상체 근력 강화",
-    instruction: "팔꿈치를 90도로 굽히세요",
-    setup: "카메라가 옆모습을 볼 수 있도록 엎드려주세요",
-    landmarks: {
-      point1: { left: LANDMARKS.LEFT_SHOULDER, right: LANDMARKS.RIGHT_SHOULDER },
-      point2: { left: LANDMARKS.LEFT_ELBOW, right: LANDMARKS.RIGHT_ELBOW },
-      point3: { left: LANDMARKS.LEFT_WRIST, right: LANDMARKS.RIGHT_WRIST },
-      side: "both",
-    },
-    defaultBaselineAngle: 160,  // 팔 펴진 상태
-    targetAngleDelta: -70,  // 기준 - 70° (약 90°) 도달 시 카운트
-    resetAngleDelta: -20,   // 기준 - 20° 이상으로 올라오면 리셋
-    countOnIncrease: false,
-    color: "red",
-    gradient: "from-red-500 to-rose-500",
-  },
-
-  lunge: {
-    id: "lunge",
-    name: "런지",
-    nameEn: "Lunge",
-    icon: "🚶",
-    description: "하체 균형 및 근력 강화",
-    instruction: "앞다리 무릎을 90도로 굽히세요",
-    setup: "카메라가 옆모습을 볼 수 있도록 서주세요",
-    landmarks: {
-      point1: { left: LANDMARKS.LEFT_HIP, right: LANDMARKS.RIGHT_HIP },
-      point2: { left: LANDMARKS.LEFT_KNEE, right: LANDMARKS.RIGHT_KNEE },
-      point3: { left: LANDMARKS.LEFT_ANKLE, right: LANDMARKS.RIGHT_ANKLE },
-      side: "left",  // 기본적으로 왼쪽 다리 (앞다리)
-    },
-    defaultBaselineAngle: 170,
-    targetAngleDelta: -80,
-    resetAngleDelta: -30,
-    countOnIncrease: false,
+    defaultBaselineAngle: 10,
+    targetAngleDelta: 80,   // 기준 + 80° (→90°) 도달 시 카운트
+    resetAngleDelta: 30,    // 기준 + 30° 이하로 내려오면 리셋
+    countOnIncrease: true,
     color: "green",
     gradient: "from-green-500 to-emerald-500",
   },
 
-  heelSlide: {
-    id: "heelSlide",
-    name: "Heel Slide",
-    nameEn: "Heel Slide",
-    icon: "🦵",
-    description: "무릎 수술 후 관절가동범위 회복",
-    instruction: "발뒤꿈치를 천천히 끌어당기세요",
-    setup: "옆으로 앉아서 다리가 카메라에 보이게 해주세요.\n다리를 쭉 펴고 바닥에 앉은 상태에서 시작합니다.",
+  shoulderInternalRotation: {
+    id: "shoulderInternalRotation",
+    name: "어깨 내회전",
+    nameEn: "Shoulder Internal Rotation",
+    icon: "🔄",
+    description: "어깨 내회전 가동범위 회복",
+    instruction: "팔꿈치를 90°로 유지하고 손을 안쪽으로 돌리세요",
+    setup: "팔꿈치를 90°로 구부린 상태에서 시작합니다",
     landmarks: {
-      point1: { left: LANDMARKS.LEFT_HIP, right: LANDMARKS.RIGHT_HIP },
-      point2: { left: LANDMARKS.LEFT_KNEE, right: LANDMARKS.RIGHT_KNEE },
-      point3: { left: LANDMARKS.LEFT_ANKLE, right: LANDMARKS.RIGHT_ANKLE },
-      side: "left",  // 재활하는 다리 선택
+      // point1: 반대쪽 어깨 (몸 중심선 기준)
+      point1: { left: LANDMARKS.RIGHT_SHOULDER, right: LANDMARKS.LEFT_SHOULDER },
+      point2: { left: LANDMARKS.LEFT_ELBOW, right: LANDMARKS.RIGHT_ELBOW },
+      point3: { left: LANDMARKS.LEFT_WRIST, right: LANDMARKS.RIGHT_WRIST },
+      side: "both",
     },
-    defaultBaselineAngle: 170,  // 다리 펴진 상태
-    targetAngleDelta: -50,  // 기준 - 50° (약 120°) 도달 시 카운트
-    resetAngleDelta: -20,   // 기준 - 20° 이상으로 펴지면 리셋
+    defaultBaselineAngle: 90,
+    targetAngleDelta: -30,  // 기준 - 30° (→60°) 도달 시 카운트
+    resetAngleDelta: -10,   // 기준 - 10° 이상으로 돌아오면 리셋
     countOnIncrease: false,
+    elbowCheck: {
+      minAngle: 70,
+      maxAngle: 110,
+    },
+    color: "orange",
+    gradient: "from-orange-500 to-amber-500",
+  },
+
+  shoulderExternalRotation: {
+    id: "shoulderExternalRotation",
+    name: "어깨 외회전",
+    nameEn: "Shoulder External Rotation",
+    icon: "🔃",
+    description: "어깨 외회전 가동범위 회복",
+    instruction: "팔꿈치를 90°로 유지하고 손을 바깥으로 돌리세요",
+    setup: "팔꿈치를 90°로 구부린 상태에서 시작합니다",
+    landmarks: {
+      // point1: 반대쪽 어깨 (몸 중심선 기준)
+      point1: { left: LANDMARKS.RIGHT_SHOULDER, right: LANDMARKS.LEFT_SHOULDER },
+      point2: { left: LANDMARKS.LEFT_ELBOW, right: LANDMARKS.RIGHT_ELBOW },
+      point3: { left: LANDMARKS.LEFT_WRIST, right: LANDMARKS.RIGHT_WRIST },
+      side: "both",
+    },
+    defaultBaselineAngle: 90,
+    targetAngleDelta: 30,   // 기준 + 30° (→120°) 도달 시 카운트
+    resetAngleDelta: 10,    // 기준 + 10° 이하로 내려오면 리셋
+    countOnIncrease: true,
+    elbowCheck: {
+      minAngle: 70,
+      maxAngle: 110,
+    },
     color: "purple",
     gradient: "from-purple-500 to-violet-500",
   },
@@ -173,4 +166,4 @@ export function getExerciseConfig(id: ExerciseId): ExerciseConfig {
 }
 
 // 기본 운동
-export const DEFAULT_EXERCISE: ExerciseId = "armRaise"
+export const DEFAULT_EXERCISE: ExerciseId = "shoulderFlexion"

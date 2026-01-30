@@ -328,6 +328,8 @@ export default function PlayContent() {
               onNextEvent={nextEvent}
               imageUrl={state.currentImageUrl}
               isImageLoading={state.isImageLoading}
+              audioUrl={state.currentAudioUrl}
+              isMuted={isMuted}
             />
           )}
 
