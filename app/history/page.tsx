@@ -4,21 +4,18 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { CalendarClock, Play, Star, Sword, Rocket, Skull, Heart } from "lucide-react"
+import { CalendarClock, Play, Star, Sword, Rocket, Skull, Heart, User, ChevronDown } from "lucide-react"
 import { Header } from "@/components/header"
-
-type Theme = "dungeon" | "space" | "zombie" | "healing"
-
-interface GameHistory {
-  id: string
-  theme: Theme
-  chapterTitle: string
-  totalExp: number
-  completedAt: string
-  eventCount: number
-}
-
-const STORAGE_KEY = "hearo_game_history"
+import { getGameHistory, GameHistory, Theme } from "@/lib/gameHistory"
+import { getProfiles, getCurrentProfileId, setCurrentProfile, Profile } from "@/lib/profiles"
+import { calculateLevel } from "@/lib/avatars"
+import ProfileAvatar from "@/components/ProfileAvatar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 const themeIcons: Record<Theme, React.ReactNode> = {
   dungeon: <Sword className="w-4 h-4" />,
@@ -43,19 +40,44 @@ const themeColors: Record<Theme, string> = {
 
 export default function HistoryPage() {
   const [records, setRecords] = useState<GameHistory[]>([])
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [currentProfile, setCurrentProfileState] = useState<Profile | null>(null)
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
+    loadData()
+  }, [])
+
+  const loadData = async () => {
     try {
-      const existing = localStorage.getItem(STORAGE_KEY)
-      if (existing) {
-        setRecords(JSON.parse(existing))
+      // 프로필 목록 로드
+      const profileList = await getProfiles()
+      setProfiles(profileList)
+
+      // 현재 프로필 ID로 프로필 찾기
+      const currentId = getCurrentProfileId()
+      const current = profileList.find(p => p.id === currentId) || profileList[0] || null
+      setCurrentProfileState(current)
+
+      // 현재 프로필의 기록 로드
+      if (current) {
+        const histories = await getGameHistory(current.id)
+        setRecords(histories)
       }
     } catch {
-      console.error("히스토리 로드 실패")
+      console.error("데이터 로드 실패")
     }
     setIsLoaded(true)
-  }, [])
+  }
+
+  const handleProfileChange = async (profile: Profile) => {
+    setCurrentProfile(profile.id)
+    setCurrentProfileState(profile)
+
+    // 해당 프로필의 기록 로드
+    const histories = await getGameHistory(profile.id)
+    setRecords(histories)
+  }
 
   const formatDate = (isoString: string) => {
     const date = new Date(isoString)
@@ -74,13 +96,49 @@ export default function HistoryPage() {
       <Header />
 
       <div className="relative z-10 max-w-4xl mx-auto space-y-6 md:space-y-8 px-4 md:px-8 pb-8">
-        <div className="space-y-2">
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent drop-shadow-[0_0_18px_oklch(0.7_0.25_260_/_0.6)]">
-            모험 기록
-          </h1>
-          <p className="text-sm md:text-base text-muted-foreground">
-            당신이 완료한 모험들을 확인하세요
-          </p>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="space-y-2">
+            <h1 className="text-3xl md:text-4xl font-black tracking-tight bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent drop-shadow-[0_0_18px_oklch(0.7_0.25_260_/_0.6)]">
+              모험 기록
+            </h1>
+            <p className="text-sm md:text-base text-muted-foreground">
+              당신이 완료한 모험들을 확인하세요
+            </p>
+          </div>
+
+          {/* 프로필 선택 드롭다운 */}
+          {profiles.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2 bg-gradient-to-br from-gray-900 via-black to-gray-900 border-yellow-500/30 text-yellow-50 hover:border-yellow-500/50">
+                  {currentProfile ? (
+                    <ProfileAvatar avatarId={currentProfile.avatarId} level={calculateLevel(currentProfile.total_exp || 0).level} size="sm" showLevel className="w-6 h-6" />
+                  ) : (
+                    <User className="w-4 h-4 text-yellow-400" />
+                  )}
+                  <span>{currentProfile?.nickname || "프로필 선택"}</span>
+                  <ChevronDown className="w-4 h-4 text-yellow-400" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-gradient-to-br from-gray-900 via-black to-gray-900 border-yellow-500/30">
+                {profiles.map((profile) => (
+                  <DropdownMenuItem
+                    key={profile.id}
+                    onClick={() => handleProfileChange(profile)}
+                    className={`gap-2 cursor-pointer text-gray-300 hover:text-yellow-50 ${
+                      currentProfile?.id === profile.id ? "bg-yellow-500/10" : ""
+                    }`}
+                  >
+                    <ProfileAvatar avatarId={profile.avatarId} level={calculateLevel(profile.total_exp || 0).level} size="sm" showLevel className="w-6 h-6" />
+                    <span>{profile.nickname}</span>
+                    {currentProfile?.id === profile.id && (
+                      <span className="text-xs text-yellow-400 ml-auto">현재</span>
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -161,7 +219,9 @@ export default function HistoryPage() {
             <Card className="backdrop-blur-xl bg-card/40 border-border/40 rounded-3xl">
               <CardContent className="p-12 text-center">
                 <p className="text-muted-foreground mb-4">
-                  아직 완료한 모험이 없습니다
+                  {currentProfile
+                    ? `${currentProfile.nickname}님의 모험 기록이 없습니다`
+                    : "아직 완료한 모험이 없습니다"}
                 </p>
                 <Link href="/adventure">
                   <Button className="bg-gradient-to-r from-primary via-accent to-secondary">

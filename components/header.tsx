@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Loader2, Users } from "lucide-react"
 import { getProfiles, Profile, getCurrentProfileId } from "@/lib/profiles"
-import { calculateLevel, getLevelColor, getLevelBorderClass, getAvatar } from "@/lib/avatars"
+import { calculateLevel, getAvatar } from "@/lib/avatars"
 
 export function Header() {
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null)
@@ -32,8 +32,6 @@ export function Header() {
   }, [])
 
   const levelInfo = currentProfile ? calculateLevel(currentProfile.total_exp || 0) : null
-  const levelColor = levelInfo ? getLevelColor(levelInfo.level) : ""
-  const borderClass = levelInfo ? getLevelBorderClass(levelInfo.level) : ""
   const avatar = currentProfile ? getAvatar(currentProfile.avatarId) : null
   const [imgError, setImgError] = useState(false)
 
@@ -65,10 +63,10 @@ export function Header() {
         <div className="flex items-center gap-3">
           {currentProfile && levelInfo && avatar ? (
             <Link href="/profiles">
-              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-black/60 backdrop-blur-sm border border-purple-500/30 hover:scale-105 hover:bg-black/70 transition-all duration-200 cursor-pointer shadow-lg shadow-purple-500/10">
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-br from-gray-900 via-black to-gray-900 border border-yellow-500/30 hover:scale-105 hover:border-yellow-500/50 transition-all duration-200 cursor-pointer shadow-lg shadow-yellow-500/20">
                 {/* 아바타 + 레벨 뱃지 */}
                 <div className="relative flex-shrink-0">
-                  <div className={`w-14 h-14 rounded-full overflow-hidden border-4 ${borderClass} shadow-lg shadow-purple-500/40`}>
+                  <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-yellow-400/80 ring-2 ring-yellow-600/30 shadow-lg shadow-yellow-500/20">
                     {!imgError ? (
                       <img
                         src={avatar.image}
@@ -82,21 +80,21 @@ export function Header() {
                       </div>
                     )}
                   </div>
-                  <span className={`absolute -bottom-2 -right-2 bg-gradient-to-r ${levelColor} text-white text-xs font-extrabold px-2.5 py-1 rounded-full shadow-lg border-2 border-black/50 min-w-[2.2rem] text-center`}>
+                  <span className="absolute -bottom-2 -right-2 bg-black border border-yellow-500 text-yellow-400 text-xs font-bold px-2 py-0.5 rounded-full shadow-md min-w-[2rem] text-center">
                     {levelInfo.level}
                   </span>
                 </div>
 
                 {/* 닉네임 + 경험치 */}
                 <div className="flex flex-col min-w-0">
-                  <span className="text-base font-bold text-white truncate">{currentProfile.nickname}</span>
-                  <div className="w-24 h-2 rounded-full bg-gray-700/80 overflow-hidden mt-1">
+                  <span className="text-base font-bold text-yellow-50 truncate">{currentProfile.nickname}</span>
+                  <div className="w-24 h-2 rounded-full bg-gray-800/50 overflow-hidden mt-1">
                     <div
-                      className={`h-full rounded-full bg-gradient-to-r ${levelColor} transition-all duration-500 exp-bar-glow`}
+                      className="h-full rounded-full bg-gradient-to-r from-yellow-600 to-yellow-400 transition-all duration-500"
                       style={{ width: `${Math.max(4, levelInfo.progress * 100)}%` }}
                     />
                   </div>
-                  <span className="text-[11px] text-gray-400 mt-0.5">
+                  <span className="text-[11px] text-gray-300 mt-0.5">
                     {levelInfo.currentExp}/{levelInfo.nextLevelExp} EXP
                   </span>
                 </div>

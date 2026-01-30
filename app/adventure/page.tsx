@@ -17,7 +17,7 @@ import { Header } from "@/components/header"
 import { getProfiles, Profile, getCurrentProfileId } from "@/lib/profiles"
 import { ExerciseId, ExerciseConfig, EXERCISE_LIST, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
 import { getSavedCalibration } from "@/app/exercise/hooks/useCalibration"
-import { calculateLevel, getLevelColor } from "@/lib/avatars"
+import { calculateLevel } from "@/lib/avatars"
 import ProfileAvatar from "@/components/ProfileAvatar"
 
 type Theme = "dungeon" | "space" | "zombie" | "healing"
@@ -315,38 +315,32 @@ export default function AdventurePage() {
                 {/* 현재 프로필 표시 */}
                 {currentProfile && (() => {
                   const lvl = calculateLevel(currentProfile.total_exp || 0)
-                  const lvlColor = getLevelColor(lvl.level)
                   return (
                     <div>
-                      <h3 className="text-lg font-semibold mb-4 text-center">플레이어</h3>
-                      <div className="flex items-center justify-center gap-5 p-5 bg-black/50 backdrop-blur-sm border-2 border-yellow-500/30 rounded-2xl shadow-xl shadow-yellow-500/10 hover:scale-105 transition-transform duration-200">
+                      <h3 className="text-lg font-semibold mb-4 text-center text-yellow-50">플레이어</h3>
+                      <div className="flex items-center justify-center gap-5 p-5 bg-gradient-to-br from-gray-900 via-black to-gray-900 border border-yellow-500/30 rounded-xl shadow-lg shadow-yellow-500/20 hover:scale-105 transition-transform duration-200">
                         {/* 캐릭터 카드 프레임 */}
                         <div className="relative flex-shrink-0">
-                          <div className={`rounded-xl border-4 border-yellow-500 shadow-xl shadow-yellow-500/30 overflow-hidden`}>
-                            <ProfileAvatar avatarId={currentProfile.avatarId} size="lg" />
-                          </div>
-                          <span className={`absolute -bottom-2 -right-2 bg-gradient-to-r ${lvlColor} text-white text-sm font-extrabold px-3 py-1 rounded-full shadow-lg border-2 border-black/50 min-w-[2.5rem] text-center`}>
-                            {lvl.level}
-                          </span>
+                          <ProfileAvatar avatarId={currentProfile.avatarId} size="xl" showLevel level={lvl.level} />
                         </div>
                         <div className="flex flex-col">
                           <div className="flex items-center gap-2 mb-1">
-                            <p className="font-bold text-xl text-white">{currentProfile.nickname}</p>
-                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full bg-gradient-to-r ${lvlColor} text-white shadow-md`}>
+                            <p className="font-bold text-xl text-yellow-50">{currentProfile.nickname}</p>
+                            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-black border border-yellow-500 text-yellow-400">
                               Lv.{lvl.level}
                             </span>
                           </div>
-                          <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 mb-2 w-fit">
+                          <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-yellow-500/70 mb-2 w-fit">
                             {lvl.title}
                           </span>
                           <div className="flex items-center gap-2">
-                            <div className="w-32 h-3 rounded-full bg-gray-700/80 overflow-hidden">
+                            <div className="w-32 h-3 rounded-full bg-gray-800/50 overflow-hidden">
                               <div
-                                className={`h-full rounded-full bg-gradient-to-r ${lvlColor} transition-all duration-500 exp-bar-glow`}
+                                className="h-full rounded-full bg-gradient-to-r from-yellow-600 to-yellow-400 transition-all duration-500"
                                 style={{ width: `${Math.max(4, lvl.progress * 100)}%` }}
                               />
                             </div>
-                            <span className="text-xs text-gray-400 font-medium">
+                            <span className="text-xs text-gray-300 font-medium">
                               {lvl.currentExp}/{lvl.nextLevelExp} EXP
                             </span>
                           </div>
