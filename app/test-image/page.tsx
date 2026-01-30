@@ -48,8 +48,8 @@ export default function TestImagePage() {
         setLoading(false)
       }
       img.src = url
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다.")
       setLoading(false)
     }
   }
@@ -159,6 +159,7 @@ export default function TestImagePage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="rounded-2xl overflow-hidden border border-border/40">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageUrl}
                   alt="Generated"

@@ -4,15 +4,15 @@ import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Activity, Flame, PauseCircle, PlayCircle, Target, Volume2, VolumeX, Camera as CameraIcon, Trophy, Minus, Plus, Sparkles, RotateCcw, ChevronLeft, Dumbbell } from "lucide-react"
+import { Flame, PauseCircle, PlayCircle, Target, Volume2, VolumeX, Camera as CameraIcon, Trophy, Minus, Plus, Sparkles, RotateCcw, ChevronLeft, Dumbbell } from "lucide-react"
 import dynamic from "next/dynamic"
 import { useVoiceGuide } from "./hooks/useVoiceGuide"
-import WorldviewSelector from "@/components/WorldviewSelector"
+import { WorldviewSelector } from "@/components/story"
 import { WORLDVIEW_LIST, type Worldview } from "@/lib/story/worldviews"
 import { AngleInfo } from "./hooks/useAngle"
 import { getSavedCalibration, clearCalibrationStorage } from "./hooks/useCalibration"
-import { ExerciseId, ExerciseConfig, EXERCISE_LIST, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
-import ExerciseSelector, { SetupGuideModal } from "@/components/ExerciseSelector"
+import { ExerciseConfig, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
+import { ExerciseSelector, SetupGuideModal } from "@/components/exercise"
 
 // Camera 컴포넌트를 클라이언트에서만 로드 (MediaPipe는 SSR 불가)
 const Camera = dynamic(() => import("./camera"), { ssr: false })
@@ -39,15 +39,15 @@ export default function ExercisePage() {
   const [isTargetReached, setIsTargetReached] = useState(false)
   const [isVoiceGuideOn, setIsVoiceGuideOn] = useState(false)
   const [selectedWorldview, setSelectedWorldview] = useState<Worldview>(WORLDVIEW_LIST[0])
-  const [userName, setUserName] = useState("용사")
-  const [chapter, setChapter] = useState(1)
+  const [userName] = useState("용사")
+  const [chapter] = useState(1)
   const [baselineAngle, setBaselineAngle] = useState<number | null>(null)
   const [cameraKey, setCameraKey] = useState(0)
   const [hasSavedCalibration, setHasSavedCalibration] = useState(false)
 
   const voiceGuide = useVoiceGuide()
 
-  // 선택된 운동의 저장된 캘리브레이션 확인
+  // 선택된 운동의 저장된 캘리브레이션 확인 (localStorage 외부 시스템 동기화)
   useEffect(() => {
     const saved = getSavedCalibration(selectedExercise.id)
     if (saved) {

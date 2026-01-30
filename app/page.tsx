@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Play, Trophy, Sparkles, Activity, BookOpen, Camera, Dumbbell, BookText, ChevronRight } from "lucide-react"
-import { Header } from "@/components/header"
+import { Header } from "@/components/common"
 
 export default function Home() {
   return (

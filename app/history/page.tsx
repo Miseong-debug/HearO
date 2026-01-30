@@ -1,15 +1,15 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { CalendarClock, Play, Star, Sword, Rocket, Skull, Heart, User, ChevronDown } from "lucide-react"
-import { Header } from "@/components/header"
+import { Header } from "@/components/common"
 import { getGameHistory, GameHistory, Theme } from "@/lib/gameHistory"
 import { getProfiles, getCurrentProfileId, setCurrentProfile, Profile } from "@/lib/profiles"
 import { calculateLevel } from "@/lib/avatars"
-import ProfileAvatar from "@/components/ProfileAvatar"
+import { ProfileAvatar } from "@/components/profile"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,11 +44,7 @@ export default function HistoryPage() {
   const [currentProfile, setCurrentProfileState] = useState<Profile | null>(null)
   const [isLoaded, setIsLoaded] = useState(false)
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       // 프로필 목록 로드
       const profileList = await getProfiles()
@@ -68,7 +64,11 @@ export default function HistoryPage() {
       console.error("데이터 로드 실패")
     }
     setIsLoaded(true)
-  }
+  }, [])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
 
   const handleProfileChange = async (profile: Profile) => {
     setCurrentProfile(profile.id)

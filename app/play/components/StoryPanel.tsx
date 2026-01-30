@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Sword, Mountain, Gift, Crown, BookOpen, Play, Loader2, ChevronRight } from "lucide-react"
 import { EventType, StoryEvent } from "../hooks/useGameState"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 
 interface StoryPanelProps {
   event: StoryEvent
@@ -57,7 +57,10 @@ export default function StoryPanel({ event, onStartExercise, onNextEvent, imageU
   const ttsAudioRef = useRef<HTMLAudioElement | null>(null)
 
   // 문장 분리 (마침표, 느낌표, 물음표 기준)
-  const sentences = event.narrative.match(/[^.!?]+[.!?]+/g) || [event.narrative]
+  const sentences = useMemo(
+    () => event.narrative.match(/[^.!?]+[.!?]+/g) || [event.narrative],
+    [event.narrative]
+  )
 
   // TTS 재생
   useEffect(() => {
@@ -93,6 +96,7 @@ export default function StoryPanel({ event, onStartExercise, onNextEvent, imageU
       audio.pause()
       audio.src = ""
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- isMuted is handled in separate effect
   }, [audioUrl])
 
   // 음소거 상태 변경 시 적용
@@ -156,6 +160,7 @@ export default function StoryPanel({ event, onStartExercise, onNextEvent, imageU
 
         {/* 이미지 (에러가 없을 때만 표시) */}
         {imageUrl && !imageError && (
+          /* eslint-disable-next-line @next/next/no-img-element */
           <img
             key={imageUrl}
             src={imageUrl}

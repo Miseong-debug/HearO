@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Plus, Trash2, Play, Gamepad2, ChevronLeft, Loader2, Check, Lock, Star, Pencil } from "lucide-react"
@@ -29,7 +29,7 @@ import {
   getAvatar,
   calculateLevel,
 } from "@/lib/avatars"
-import ProfileAvatar from "@/components/ProfileAvatar"
+import { ProfileAvatar } from "@/components/profile"
 
 // 아바타 선택 그리드 (생성/편집 공용)
 function AvatarGrid({
@@ -138,11 +138,7 @@ export default function ProfilesPage() {
   const [editFilter, setEditFilter] = useState<string>("all")
   const [isSaving, setIsSaving] = useState(false)
 
-  useEffect(() => {
-    loadProfiles()
-  }, [])
-
-  const loadProfiles = async () => {
+  const loadProfiles = useCallback(async () => {
     setIsLoading(true)
     try {
       const data = await getProfiles()
@@ -151,7 +147,11 @@ export default function ProfilesPage() {
       console.error("프로필 로드 실패:", error)
     }
     setIsLoading(false)
-  }
+  }, [])
+
+  useEffect(() => {
+    loadProfiles()
+  }, [loadProfiles])
 
   const handleSelectProfile = (profile: Profile) => {
     setCurrentProfile(profile.id)
@@ -215,10 +215,6 @@ export default function ProfilesPage() {
     }
     setIsSaving(false)
   }
-
-  const filteredAvatars = avatarFilter === "all"
-    ? AVATAR_OPTIONS
-    : AVATAR_OPTIONS.filter((a) => a.category === avatarFilter)
 
   const selectedAvatar = getAvatar(selectedAvatarId)
   const editAvatar = getAvatar(editAvatarId)

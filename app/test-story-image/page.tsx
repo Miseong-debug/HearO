@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChevronLeft, ImageIcon } from "lucide-react"
-import { StoryImage, StoryProgressTimeline } from "@/components/story-image"
+import { StoryImage, StoryProgressTimeline } from "@/components/story"
 import { getAllStages, getThemeDisplayName, type StoryTheme } from "@/lib/story-images"
 
 export default function TestStoryImagePage() {

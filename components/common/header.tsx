@@ -38,6 +38,7 @@ export function Header() {
   return (
     <header className="relative z-10 flex items-center justify-between p-6 md:p-8">
       <Link href="/" className="flex items-center gap-1 group">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/HearOLogo.png"
           alt="HearO"
@@ -68,6 +69,7 @@ export function Header() {
                 <div className="relative flex-shrink-0">
                   <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-yellow-400/80 ring-2 ring-yellow-600/30 shadow-lg shadow-yellow-500/20">
                     {!imgError ? (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={avatar.image}
                         alt={avatar.name}

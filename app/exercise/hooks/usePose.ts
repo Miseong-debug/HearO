@@ -36,6 +36,7 @@ export function usePose(
   onLandmarksDetected?: (landmarks: Landmark[]) => void,
   onNoLandmarks?: () => void
 ) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const landmarkerRef = useRef<any>(null)
   const landmarksRef = useRef<Landmark[] | null>(null)
   // ★★★ 3D worldLandmarks 추가 ★★★
@@ -49,9 +50,11 @@ export function usePose(
   })
 
   const onLandmarksDetectedRef = useRef(onLandmarksDetected)
-  onLandmarksDetectedRef.current = onLandmarksDetected
   const onNoLandmarksRef = useRef(onNoLandmarks)
-  onNoLandmarksRef.current = onNoLandmarks
+  useEffect(() => {
+    onLandmarksDetectedRef.current = onLandmarksDetected
+    onNoLandmarksRef.current = onNoLandmarks
+  })
 
   const prevLandmarksRef = useRef<Landmark[] | null>(null)
   const prevWorldLandmarksRef = useRef<Landmark[] | null>(null)
@@ -78,7 +81,7 @@ export function usePose(
 
   const detectPoseRef = useRef<() => void>(() => {})
 
-  detectPoseRef.current = () => {
+  const detectPoseImpl = () => {
     const video = videoRef.current
     const canvas = canvasRef.current
     const landmarker = landmarkerRef.current
@@ -108,6 +111,7 @@ export function usePose(
     }
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       landmarker.detectForVideo(video, performance.now(), (result: any) => {
         const rawPose: Landmark[] | null = result?.landmarks?.[0] || null
         // ★★★ worldLandmarks 추출 ★★★
@@ -190,14 +194,17 @@ export function usePose(
     }
   }
 
+  useEffect(() => {
+    detectPoseRef.current = detectPoseImpl
+  })
+
   const detectPose = useCallback(() => {
     detectPoseRef.current()
   }, [])
 
   return {
-    landmarks: landmarksRef.current,
-    landmarksRef,                    // ★★★ ref 직접 반환
-    worldLandmarksRef,               // ★★★ 3D 좌표 ref 반환
+    landmarksRef,
+    worldLandmarksRef,
     detectPose,
     isReady,
     quality,

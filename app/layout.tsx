@@ -1,10 +1,9 @@
 import "./globals.css"
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Rajdhani } from "next/font/google"
+import { Geist, Rajdhani } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 
 const geist = Geist({ subsets: ["latin"] })
-const geistMono = Geist_Mono({ subsets: ["latin"] })
 const rajdhani = Rajdhani({ subsets: ["latin"], variable: "--font-rajdhani", weight: ["400", "600", "700"] })
 
 export const metadata: Metadata = {

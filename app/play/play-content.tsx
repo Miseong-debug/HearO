@@ -17,12 +17,11 @@ import {
   Home,
   RotateCcw,
   ChevronRight,
-  X,
   AlertTriangle,
   Volume2,
   VolumeX
 } from "lucide-react"
-import { ExerciseId, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
+import { ExerciseId, DEFAULT_EXERCISE } from "@/lib/exercises"
 
 const themeNames: Record<Theme, string> = {
   dungeon: "던전/판타지",
@@ -40,8 +39,6 @@ export default function PlayContent() {
   const nickname = searchParams.get("nickname") || "영웅"
   const profileId = searchParams.get("profileId") || undefined
   const exerciseId = (searchParams.get("exercise") || DEFAULT_EXERCISE) as ExerciseId
-  const exerciseConfig = getExerciseConfig(exerciseId)
-
   const {
     state,
     currentEvent,

@@ -144,10 +144,6 @@ export class AvatarBuilder {
         .subVectors(rightShoulder, leftShoulder)
         .normalize()
 
-      const hipDir = new THREE.Vector3()
-        .subVectors(rightHip, leftHip)
-        .normalize()
-
       // 몸통의 "위" 방향 계산
       const shoulderCenter = new THREE.Vector3()
         .addVectors(leftShoulder, rightShoulder)

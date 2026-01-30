@@ -34,6 +34,7 @@ export default function ResultContent() {
   const [story, setStory] = useState<string>("")
   const [storyResult, setStoryResult] = useState<StoryResult | null>(null)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [imageProvider, setImageProvider] = useState<string>("")
 
   const [loading, setLoading] = useState<boolean>(true)

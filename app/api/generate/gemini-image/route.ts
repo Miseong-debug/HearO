@@ -25,6 +25,7 @@ export async function POST(req: Request) {
       model: "gemini-2.0-flash-exp",
       generationConfig: {
         responseModalities: ["image", "text"],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any,
     })
 
@@ -75,10 +76,10 @@ export async function POST(req: Request) {
       text: textResponse,
       provider: "gemini",
     })
-  } catch (error: any) {
+  } catch (error) {
     console.error("Gemini 이미지 생성 중 오류:", error)
     return NextResponse.json(
-      { error: error.message || "이미지 생성 중 오류가 발생했습니다." },
+      { error: error instanceof Error ? error.message : "이미지 생성 중 오류가 발생했습니다." },
       { status: 500 }
     )
   }

@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import { LoginForm } from "@/components/login-form"
+import { LoginForm } from "@/components/common"
 import { Loader2 } from "lucide-react"
 
 function LoginLoading() {

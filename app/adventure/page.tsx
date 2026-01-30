@@ -13,12 +13,12 @@ import {
   Check,
   Info
 } from "lucide-react"
-import { Header } from "@/components/header"
+import { Header } from "@/components/common"
 import { getProfiles, Profile, getCurrentProfileId } from "@/lib/profiles"
-import { ExerciseId, ExerciseConfig, EXERCISE_LIST, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
+import { ExerciseConfig, EXERCISE_LIST, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
 import { getSavedCalibration } from "@/app/exercise/hooks/useCalibration"
 import { calculateLevel } from "@/lib/avatars"
-import ProfileAvatar from "@/components/ProfileAvatar"
+import { ProfileAvatar } from "@/components/profile"
 
 type Theme = "dungeon" | "space" | "zombie" | "healing"
 
@@ -202,7 +202,7 @@ export default function AdventurePage() {
                       {/* 그라데이션 배경 (폴백) */}
                       <div className={`absolute inset-0 bg-gradient-to-br ${theme.gradient}`} />
 
-                      {/* 정적 이미지 */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={theme.image}
                         alt={theme.name}
@@ -290,7 +290,7 @@ export default function AdventurePage() {
                   {/* 그라데이션 배경 */}
                   <div className={`absolute inset-0 bg-gradient-to-r ${selectedThemeData.gradient}`} />
 
-                  {/* 정적 이미지 */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={selectedThemeData.image}
                     alt={selectedThemeData.name}

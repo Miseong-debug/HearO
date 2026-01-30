@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { ExerciseId, ExerciseConfig, EXERCISE_LIST } from "@/lib/exercises"
 import { getSavedCalibration } from "@/app/exercise/hooks/useCalibration"
 import { Card, CardContent } from "@/components/ui/card"
@@ -23,19 +23,22 @@ export default function ExerciseSelector({
   compact = false,
 }: ExerciseSelectorProps) {
   // 클라이언트에서만 localStorage 접근 (hydration 에러 방지)
-  const [calibrationMap, setCalibrationMap] = useState<Map<ExerciseId, SavedCalibrationData | null>>(new Map())
   const [isHydrated, setIsHydrated] = useState(false)
 
-  useEffect(() => {
-    // 클라이언트에서만 실행
+  const calibrationMap = useMemo(() => {
+    if (!isHydrated) return new Map<ExerciseId, SavedCalibrationData | null>()
     const map = new Map<ExerciseId, SavedCalibrationData | null>()
     EXERCISE_LIST.forEach((exercise) => {
       const saved = getSavedCalibration(exercise.id)
       map.set(exercise.id, saved)
     })
-    setCalibrationMap(map)
+    return map
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedId triggers recalculation intentionally
+  }, [isHydrated, selectedId])
+
+  useEffect(() => {
     setIsHydrated(true)
-  }, [selectedId]) // selectedId 변경 시 다시 로드
+  }, [])
 
   return (
     <div className={`grid gap-3 ${compact ? "grid-cols-2" : "grid-cols-1 md:grid-cols-2"}`}>

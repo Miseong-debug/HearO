@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useCallback } from "react"
 import { getStageInfo, getPlaceholderUrl, getThemeDisplayName, type StoryTheme } from "@/lib/story-images"
 
 interface StoryImageProps {
@@ -16,11 +16,14 @@ export function StoryImage({ theme, progress, className = "", showInfo = true }:
 
   const stageInfo = getStageInfo(theme, progress)
 
-  // progress 변경 시 상태 리셋
-  useEffect(() => {
-    setImageError(false)
-    setIsLoading(true)
-  }, [theme, progress])
+  // 이미지 키를 사용하여 theme/progress 변경 시 상태를 리셋
+  const imageKey = `${theme}-${progress}`
+
+  const handleLoad = useCallback(() => setIsLoading(false), [])
+  const handleError = useCallback(() => {
+    if (!imageError) setImageError(true)
+    setIsLoading(false)
+  }, [imageError])
 
   // 이미지 URL 결정 (로컬 이미지가 실패하면 placeholder 사용)
   const imageSrc = imageError
@@ -36,18 +39,14 @@ export function StoryImage({ theme, progress, className = "", showInfo = true }:
         </div>
       )}
 
-      {/* 이미지 */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        key={imageKey}
         src={imageSrc}
         alt={stageInfo.name}
         className={`w-full h-full object-cover transition-opacity duration-300 ${isLoading ? "opacity-0" : "opacity-100"}`}
-        onLoad={() => setIsLoading(false)}
-        onError={() => {
-          if (!imageError) {
-            setImageError(true)
-          }
-          setIsLoading(false)
-        }}
+        onLoad={handleLoad}
+        onError={handleError}
       />
 
       {/* 스테이지 정보 오버레이 */}
@@ -105,6 +104,7 @@ export function StoryImageMini({ theme, stage, isActive = false, isCompleted = f
           : "opacity-50 grayscale"
       }`}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageSrc}
         alt={`Stage ${stage}`}

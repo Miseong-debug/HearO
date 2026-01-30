@@ -5,7 +5,7 @@ import { usePose, Landmark } from "./hooks/usePose"
 import { useRepCounter, calculateExerciseAngle } from "./hooks/useRepCounter"
 import { useAngle, AngleInfo } from "./hooks/useAngle"
 import { useSound } from "./hooks/useSound"
-import { useCalibration, CalibrationState } from "./hooks/useCalibration"
+import { useCalibration } from "./hooks/useCalibration"
 import { ExerciseId, ExerciseConfig, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
 
 // 캘리브레이션 완료 메시지 컴포넌트 (자동 숨김)
@@ -95,6 +95,7 @@ export default function Camera({
   onAngleUpdate,
   onTargetReached,
   onCalibrationComplete,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isRunning = true,
   targetReps = 10,
   devMode = false,
@@ -106,7 +107,7 @@ export default function Camera({
   const detectPoseRef = useRef<(() => void) | null>(null)
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [isCameraLoading, setIsCameraLoading] = useState(true)
-  const [showDevPanel, setShowDevPanel] = useState(devMode)
+  const [showDevPanel] = useState(devMode)
   // 포즈 상태 표시용 (UI 업데이트 필요하므로 state 사용)
   const [poseStatus, setPoseStatus] = useState<'loading' | 'none' | 'partial' | 'full'>('loading')
 
@@ -143,9 +144,11 @@ export default function Camera({
   const countRepRef = useRef(countRep)
   const calculateAnglesRef = useRef(calculateAngles)
   const calibrationRef = useRef(calibration)
-  countRepRef.current = countRep
-  calculateAnglesRef.current = calculateAngles
-  calibrationRef.current = calibration
+  useEffect(() => {
+    countRepRef.current = countRep
+    calculateAnglesRef.current = calculateAngles
+    calibrationRef.current = calibration
+  })
 
   // 포즈 감지 콜백 (리렌더링 없이 직접 처리)
   const handleLandmarksDetected = useCallback((landmarks: Landmark[]) => {
@@ -176,10 +179,12 @@ export default function Camera({
     setPoseStatus('none')
   }, [])
 
-  const { landmarksRef, detectPose, isReady, quality } = usePose(videoRef, canvasRef, handleLandmarksDetected, handleNoLandmarks)
+  const { detectPose, isReady, quality } = usePose(videoRef, canvasRef, handleLandmarksDetected, handleNoLandmarks)
 
   // detectPose를 ref로 관리하여 useEffect 의존성에서 제외 (무한 루프 방지)
-  detectPoseRef.current = detectPose
+  useEffect(() => {
+    detectPoseRef.current = detectPose
+  })
 
   // 캘리브레이션 완료 시 콜백 호출
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useCallback, useState } from "react"
-import { ExerciseId, ExerciseConfig, getExerciseConfig, DEFAULT_EXERCISE, LANDMARKS } from "@/lib/exercises"
+import { ExerciseId, getExerciseConfig, DEFAULT_EXERCISE, LANDMARKS } from "@/lib/exercises"
 
 type Landmark = {
   x: number

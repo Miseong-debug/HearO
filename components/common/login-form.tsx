@@ -62,7 +62,7 @@ export function LoginForm() {
         router.push(redirect)
         router.refresh()
       }
-    } catch (err) {
+    } catch {
       setError("로그인 중 오류가 발생했습니다. 다시 시도해주세요.")
     } finally {
       setLoading(false)
@@ -107,7 +107,7 @@ export function LoginForm() {
         router.push(redirect)
         router.refresh()
       }
-    } catch (err) {
+    } catch {
       // 에러 시 localStorage 폴백
       localStorage.setItem("hearo_user", JSON.stringify(guestUser))
       router.push(redirect)

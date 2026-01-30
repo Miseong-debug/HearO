@@ -45,6 +45,7 @@ export default function ProfileAvatar({
         className={`rounded-xl overflow-hidden flex items-center justify-center bg-gradient-to-br ${avatar.gradient} border-2 border-yellow-400/80 ring-2 ring-yellow-600/30 shadow-lg shadow-yellow-500/20 ${sizeClass}`}
       >
         {!imgError ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={avatar.image}
             alt={avatar.name}

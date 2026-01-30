@@ -134,19 +134,6 @@ export function useGameState(
     setState(prev => ({ ...prev, isAssetsPreloaded: true }))
   }, [getAssetPaths])
 
-  // 현재 챕터의 에셋 URL 설정
-  const setCurrentAssets = useCallback((chapterNumber: number) => {
-    const { image, audio } = getAssetPaths(chapterNumber)
-    console.log("[setCurrentAssets] 챕터", chapterNumber, "에셋 설정:", { image, audio })
-
-    setState(prev => ({
-      ...prev,
-      currentImageUrl: image,
-      currentAudioUrl: audio,
-      isImageLoading: false
-    }))
-  }, [getAssetPaths])
-
   // 챕터 로드
   const loadChapter = useCallback(async () => {
     setState(prev => ({ ...prev, isLoading: true }))
