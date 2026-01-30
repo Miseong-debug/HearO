@@ -14,9 +14,11 @@ import {
   Info
 } from "lucide-react"
 import { Header } from "@/components/header"
-import { getCurrentProfile, getProfiles, Profile } from "@/lib/profiles"
+import { getProfiles, Profile, getCurrentProfileId } from "@/lib/profiles"
 import { ExerciseId, ExerciseConfig, EXERCISE_LIST, getExerciseConfig, DEFAULT_EXERCISE } from "@/lib/exercises"
 import { getSavedCalibration } from "@/app/exercise/hooks/useCalibration"
+import { calculateLevel, getLevelColor } from "@/lib/avatars"
+import ProfileAvatar from "@/components/ProfileAvatar"
 
 type Theme = "dungeon" | "space" | "zombie" | "healing"
 
@@ -65,17 +67,13 @@ const themes: ThemeOption[] = [
   }
 ]
 
-const eventCounts = [
-  { value: 3, label: "짧은 모험", description: "약 5-10분" },
-  { value: 5, label: "표준 모험", description: "약 10-15분" },
-  { value: 7, label: "긴 모험", description: "약 15-20분" }
-]
+const DEFAULT_EVENT_COUNT = 5
 
 export default function AdventurePage() {
   const router = useRouter()
   const [step, setStep] = useState<1 | 2>(1)
   const [selectedTheme, setSelectedTheme] = useState<Theme | null>(null)
-  const [selectedEventCount, setSelectedEventCount] = useState(5)
+  const selectedEventCount = DEFAULT_EVENT_COUNT
   const [selectedExercise, setSelectedExercise] = useState<ExerciseConfig>(getExerciseConfig(DEFAULT_EXERCISE))
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null)
   const [isReady, setIsReady] = useState(false)
@@ -83,22 +81,32 @@ export default function AdventurePage() {
 
   // 프로필 확인
   useEffect(() => {
-    const profiles = getProfiles()
+    const loadProfileData = async () => {
+      try {
+        const profiles = await getProfiles()
 
-    if (profiles.length === 0) {
-      router.push("/profiles")
-      return
+        if (profiles.length === 0) {
+          router.push("/profiles")
+          return
+        }
+
+        const currentId = getCurrentProfileId()
+        const profile = profiles.find(p => p.id === currentId) || profiles[0]
+
+        if (!profile) {
+          router.push("/profiles")
+          return
+        }
+
+        setCurrentProfile(profile)
+        setIsReady(true)
+      } catch (error) {
+        console.error("프로필 로드 실패:", error)
+        router.push("/profiles")
+      }
+      setIsLoading(false)
     }
-
-    const profile = getCurrentProfile()
-    if (!profile) {
-      router.push("/profiles")
-      return
-    }
-
-    setCurrentProfile(profile)
-    setIsReady(true)
-    setIsLoading(false)
+    loadProfileData()
   }, [router])
 
   const handleSelectTheme = (themeId: Theme) => {
@@ -182,10 +190,10 @@ export default function AdventurePage() {
                 {themes.map((theme) => (
                   <Card
                     key={theme.id}
-                    className={`cursor-pointer transition-all duration-300 border-2 rounded-2xl overflow-hidden ${
+                    className={`cursor-pointer transition-all duration-300 border-2 rounded-2xl overflow-hidden theme-card-${theme.id} ${
                       selectedTheme === theme.id
                         ? "border-primary shadow-[0_0_40px_oklch(0.65_0.25_285_/_0.5)] scale-[1.02]"
-                        : "border-border/40 hover:border-border/60 hover:shadow-xl hover:scale-[1.01]"
+                        : "border-border/40 hover:scale-[1.02]"
                     }`}
                     onClick={() => handleSelectTheme(theme.id)}
                   >
@@ -305,46 +313,48 @@ export default function AdventurePage() {
               {/* 모험 설정 */}
               <div className="max-w-2xl mx-auto space-y-8">
                 {/* 현재 프로필 표시 */}
-                {currentProfile && (
-                  <div>
-                    <h3 className="text-lg font-semibold mb-4 text-center">플레이어</h3>
-                    <div className="flex items-center justify-center gap-4 p-4 bg-card/30 border border-border/40 rounded-xl">
-                      <div
-                        className="w-14 h-14 rounded-lg flex items-center justify-center text-2xl font-bold text-white shadow-lg"
-                        style={{ backgroundColor: currentProfile.avatarColor }}
-                      >
-                        {currentProfile.nickname.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="font-bold text-lg">{currentProfile.nickname}</p>
-                        <p className="text-sm text-muted-foreground">
-                          총 {currentProfile.totalExp.toLocaleString()} EXP · {currentProfile.gamesPlayed}회 플레이
-                        </p>
+                {currentProfile && (() => {
+                  const lvl = calculateLevel(currentProfile.total_exp || 0)
+                  const lvlColor = getLevelColor(lvl.level)
+                  return (
+                    <div>
+                      <h3 className="text-lg font-semibold mb-4 text-center">플레이어</h3>
+                      <div className="flex items-center justify-center gap-5 p-5 bg-black/50 backdrop-blur-sm border-2 border-yellow-500/30 rounded-2xl shadow-xl shadow-yellow-500/10 hover:scale-105 transition-transform duration-200">
+                        {/* 캐릭터 카드 프레임 */}
+                        <div className="relative flex-shrink-0">
+                          <div className={`rounded-xl border-4 border-yellow-500 shadow-xl shadow-yellow-500/30 overflow-hidden`}>
+                            <ProfileAvatar avatarId={currentProfile.avatarId} size="lg" />
+                          </div>
+                          <span className={`absolute -bottom-2 -right-2 bg-gradient-to-r ${lvlColor} text-white text-sm font-extrabold px-3 py-1 rounded-full shadow-lg border-2 border-black/50 min-w-[2.5rem] text-center`}>
+                            {lvl.level}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="font-bold text-xl text-white">{currentProfile.nickname}</p>
+                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full bg-gradient-to-r ${lvlColor} text-white shadow-md`}>
+                              Lv.{lvl.level}
+                            </span>
+                          </div>
+                          <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 mb-2 w-fit">
+                            {lvl.title}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <div className="w-32 h-3 rounded-full bg-gray-700/80 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full bg-gradient-to-r ${lvlColor} transition-all duration-500 exp-bar-glow`}
+                                style={{ width: `${Math.max(4, lvl.progress * 100)}%` }}
+                              />
+                            </div>
+                            <span className="text-xs text-gray-400 font-medium">
+                              {lvl.currentExp}/{lvl.nextLevelExp} EXP
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-
-                {/* 모험 길이 선택 */}
-                <div>
-                  <h3 className="text-lg font-semibold mb-4 text-center">모험 길이</h3>
-                  <div className="flex justify-center gap-3">
-                    {eventCounts.map((option) => (
-                      <button
-                        key={option.value}
-                        className={`flex-1 px-4 py-3 rounded-xl border-2 transition-all ${
-                          selectedEventCount === option.value
-                            ? "border-primary bg-primary/20 text-primary"
-                            : "border-border/40 bg-card/30 text-muted-foreground hover:border-border/60"
-                        }`}
-                        onClick={() => setSelectedEventCount(option.value)}
-                      >
-                        <div className="font-medium">{option.label}</div>
-                        <div className="text-xs opacity-70">{option.description}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                  )
+                })()}
 
                 {/* 운동 부위 선택 */}
                 <div>
@@ -352,7 +362,7 @@ export default function AdventurePage() {
                     <Dumbbell className="w-5 h-5" />
                     운동 부위
                   </h3>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-4">
                     {EXERCISE_LIST.map((exercise) => {
                       const isSelected = selectedExercise.id === exercise.id
                       const savedCalibration = getSavedCalibration(exercise.id)
