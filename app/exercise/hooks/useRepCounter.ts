@@ -1,7 +1,8 @@
 "use client"
 
 import { useRef, useCallback, useState } from "react"
-import { ExerciseId, getExerciseConfig, DEFAULT_EXERCISE, LANDMARKS } from "@/lib/exercises"
+import { ExerciseId, getExerciseConfig, DEFAULT_EXERCISE, LANDMARKS, CalibrationData } from "@/lib/exercises"
+import { detectBothArmsCheating, CheatingResult } from "@/lib/cheating-detection"
 
 type Landmark = {
   x: number
@@ -11,6 +12,13 @@ type Landmark = {
 }
 
 type RepState = "active" | "idle"
+
+// 치팅 상태 타입
+export type CheatingStatus = {
+  left: CheatingResult
+  right: CheatingResult
+  anyCheating: boolean
+}
 
 // 세 점 사이의 각도 계산 (도 단위)
 function calculateAngle(
@@ -45,11 +53,15 @@ export type RepCounterDebug = {
   relativeAngle: number
   exerciseId: ExerciseId
   countOnIncrease: boolean
+  // 치팅 감지 정보 (HearO_v3 벤치마킹)
+  cheatingStatus: CheatingStatus | null
 }
 
 type RepCounterOptions = {
   baselineAngle?: number | null
   exerciseId?: ExerciseId
+  // 확장된 캘리브레이션 데이터 (치팅 감지용)
+  calibrationData?: CalibrationData | null
 }
 
 export function useRepCounter(
@@ -58,6 +70,7 @@ export function useRepCounter(
 ) {
   const exerciseId = options?.exerciseId ?? DEFAULT_EXERCISE
   const exerciseConfig = getExerciseConfig(exerciseId)
+  const calibrationData = options?.calibrationData ?? null
 
   // 캘리브레이션된 기준 각도 또는 운동별 기본값
   const baselineAngle = options?.baselineAngle ?? exerciseConfig.defaultBaselineAngle
@@ -69,6 +82,9 @@ export function useRepCounter(
   const repCountRef = useRef(0)
   const stateRef = useRef<RepState>("idle")
   const lastCountTimeRef = useRef(0)
+
+  // 치팅 감지 상태 (HearO_v3 벤치마킹)
+  const [cheatingStatus, setCheatingStatus] = useState<CheatingStatus | null>(null)
 
   const debugRef = useRef<RepCounterDebug>({
     leftAngle: 0,
@@ -82,6 +98,7 @@ export function useRepCounter(
     relativeAngle: 0,
     exerciseId: exerciseId,
     countOnIncrease: exerciseConfig.countOnIncrease,
+    cheatingStatus: null,
   })
   const [debug, setDebug] = useState<RepCounterDebug>(debugRef.current)
   const lastDebugUpdateRef = useRef(0)
@@ -141,6 +158,13 @@ export function useRepCounter(
         shouldReset = currentAngle > resetAngle
       }
 
+      // === 치팅 감지 (HearO_v3 벤치마킹) ===
+      let currentCheatingStatus: CheatingStatus | null = null
+      if (exerciseConfig.cheatingDetection && calibrationData) {
+        currentCheatingStatus = detectBothArmsCheating(landmarks, calibrationData)
+        setCheatingStatus(currentCheatingStatus)
+      }
+
       // 디버그 정보 업데이트 (ref에 저장)
       debugRef.current = {
         leftAngle,
@@ -154,6 +178,7 @@ export function useRepCounter(
         relativeAngle,
         exerciseId,
         countOnIncrease: exerciseConfig.countOnIncrease,
+        cheatingStatus: currentCheatingStatus,
       }
 
       // 100ms마다만 UI 업데이트 (성능 최적화)
@@ -206,11 +231,23 @@ export function useRepCounter(
 
       // 목표 각도 도달 시 카운트
       if (targetReached && stateRef.current !== "active") {
+        // === 치팅 감지 시 카운트 무효화 (HearO_v3 벤치마킹) ===
+        const isCheating = currentCheatingStatus?.anyCheating ?? false
+
         if (now - lastCountTimeRef.current > minInterval) {
-          repCountRef.current += 1
-          lastCountTimeRef.current = now
-          console.log(`[RepCounter:${exerciseId}] 카운트!`, repCountRef.current, "각도:", currentAngle, "목표:", targetAngle)
-          onRepCount(repCountRef.current)
+          if (isCheating) {
+            // 치팅 감지 시 카운트하지 않고 경고만 로그
+            console.log(`[RepCounter:${exerciseId}] 치팅 감지! 카운트 무효화`, {
+              left: currentCheatingStatus?.left.message,
+              right: currentCheatingStatus?.right.message,
+            })
+          } else {
+            // 정상 카운트
+            repCountRef.current += 1
+            lastCountTimeRef.current = now
+            console.log(`[RepCounter:${exerciseId}] 카운트!`, repCountRef.current, "각도:", currentAngle, "목표:", targetAngle)
+            onRepCount(repCountRef.current)
+          }
         }
         stateRef.current = "active"
       }
@@ -220,7 +257,7 @@ export function useRepCounter(
         stateRef.current = "idle"
       }
     },
-    [onRepCount, baselineAngle, targetAngle, resetAngle, exerciseConfig, exerciseId]
+    [onRepCount, baselineAngle, targetAngle, resetAngle, exerciseConfig, exerciseId, calibrationData]
   )
 
   const resetCount = useCallback(() => {
@@ -234,6 +271,8 @@ export function useRepCounter(
     resetCount,
     getCount: () => repCountRef.current,
     debug,
+    // 치팅 감지 상태 (HearO_v3 벤치마킹)
+    cheatingStatus,
   }
 }
 

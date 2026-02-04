@@ -3,6 +3,25 @@
 
 export type ExerciseId = "shoulderFlexion" | "shoulderAbduction" | "shoulderInternalRotation" | "shoulderExternalRotation"
 
+// 확장된 캘리브레이션 데이터 (HearO_v3 벤치마킹)
+export interface CalibrationData {
+  // 기본 각도 (기존 호환)
+  baselineAngle: number
+  // 확장 데이터
+  leftShoulderAngle: number
+  rightShoulderAngle: number
+  leftWristX: number        // 어깨 너비로 정규화된 손목 X 위치
+  rightWristX: number
+  leftElbowHipDistance: number  // 어깨 너비로 정규화된 팔꿈치-힙 거리
+  rightElbowHipDistance: number
+  shoulderWidth: number     // 어깨 너비 (정규화 기준)
+  timestamp: number
+  savedAt: string           // YYYY-MM-DD
+}
+
+// 자세 방향 (카메라 기준)
+export type PostureType = "front" | "side"
+
 // MediaPipe 랜드마크 인덱스
 export const LANDMARKS = {
   // 상체
@@ -55,6 +74,12 @@ export interface ExerciseConfig {
   // 색상 (UI용)
   color: string
   gradient: string
+  // === HearO_v3 벤치마킹 추가 필드 ===
+  posture: PostureType           // 카메라 방향 (front: 정면, side: 측면)
+  postureGuide: string           // 자세 가이드 메시지
+  storyHints: string[]           // 게이미피케이션 스토리 힌트
+  // 치팅 감지 활성화 여부 (회전 운동에서 사용)
+  cheatingDetection?: boolean
 }
 
 export const EXERCISES: Record<ExerciseId, ExerciseConfig> = {
@@ -78,6 +103,14 @@ export const EXERCISES: Record<ExerciseId, ExerciseConfig> = {
     countOnIncrease: true,
     color: "blue",
     gradient: "from-blue-500 to-cyan-500",
+    posture: "side",
+    postureGuide: "카메라를 향해 옆으로 서주세요.",
+    storyHints: [
+      "앞에 있는 적을 밀어내듯 팔을 앞으로 뻗어라",
+      "보이지 않는 벽을 밀어내듯 팔을 앞으로 뻗어라",
+      "마법 주문을 시전하듯 손을 앞으로 뻗어라",
+      "문을 밀어 열듯 팔을 앞으로 내밀어라",
+    ],
   },
 
   shoulderAbduction: {
@@ -100,6 +133,14 @@ export const EXERCISES: Record<ExerciseId, ExerciseConfig> = {
     countOnIncrease: true,
     color: "green",
     gradient: "from-green-500 to-emerald-500",
+    posture: "front",
+    postureGuide: "카메라를 향해 정면으로 서주세요.",
+    storyHints: [
+      "독수리가 날개를 펼치듯 양팔을 옆으로 들어올려라",
+      "하늘을 향해 기를 모으듯 팔을 옆으로 펼쳐라",
+      "균형을 잡듯 팔을 양옆으로 들어 올려라",
+      "바람을 타고 날아오르듯 팔을 옆으로 펼쳐라",
+    ],
   },
 
   shoulderInternalRotation: {
@@ -127,6 +168,14 @@ export const EXERCISES: Record<ExerciseId, ExerciseConfig> = {
     },
     color: "orange",
     gradient: "from-orange-500 to-amber-500",
+    posture: "front",
+    postureGuide: "카메라를 향해 정면으로 서주세요. 팔꿈치를 몸통에 붙이고 팔을 90도로 구부려주세요.",
+    storyHints: [
+      "팔꿈치를 옆구리에 붙인 채 검을 칼집에 넣듯 손을 안쪽으로 돌려라",
+      "팔꿈치를 고정하고 문고리를 안쪽으로 돌리듯 회전해라",
+      "내공을 응축하듯 팔꿈치는 고정하고 손을 몸 안쪽으로 모아라",
+    ],
+    cheatingDetection: true,
   },
 
   shoulderExternalRotation: {
@@ -154,6 +203,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseConfig> = {
     },
     color: "purple",
     gradient: "from-purple-500 to-violet-500",
+    posture: "front",
+    postureGuide: "카메라를 향해 정면으로 서주세요. 팔꿈치를 몸통에 붙이고 팔을 90도로 구부려주세요.",
+    storyHints: [
+      "팔꿈치를 옆구리에 붙인 채 문을 바깥쪽으로 열듯 손을 돌려라",
+      "팔꿈치를 고정하고 방패를 바깥으로 펼치듯 회전해라",
+      "활시위를 당기듯 팔꿈치는 고정하고 손을 바깥으로 돌려라",
+      "내공을 바깥으로 발산하듯 팔꿈치 고정, 손만 바깥으로 돌려라",
+    ],
+    cheatingDetection: true,
   },
 }
 
